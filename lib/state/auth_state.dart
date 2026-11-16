@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/app_user.dart';
 import '../models/user_notification.dart';
 import '../core/constants/supabase_constants.dart';
+import '../services/google_auth_service.dart';
 import '../services/mock_biometric_service.dart';
 import 'user_state.dart';
 import 'notification_state.dart';
@@ -243,6 +244,143 @@ class AuthState extends ChangeNotifier {
 
     notifyListeners();
     return true;
+  }
+
+  /// Connexion et inscription instantanées via Google OAuth 2.0
+  Future<bool> loginWithGoogle({
+    required UserState userState,
+    required NotificationState notificationState,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final googleUser = await GoogleAuthService.signIn();
+      if (googleUser == null) {
+        _isLoading = false;
+        _errorMessage = 'Connexion avec Google annulée.';
+        notifyListeners();
+        return false;
+      }
+
+      final email = googleUser.email.trim().toLowerCase();
+      if (email.isEmpty) {
+        _isLoading = false;
+        _errorMessage =
+            'Impossible de récupérer l\'adresse e-mail depuis Google.';
+        notifyListeners();
+        return false;
+      }
+
+      // 1. Recherche du compte existant localement ou dans Supabase
+      AppUser? user = userState.findByEmail(email);
+      user ??= await fetchProfileByEmail(email);
+
+      // Si Supabase est actif, tenter de synchroniser avec signInWithIdToken
+      final sb = _supabase;
+      if (sb != null && googleUser.idToken != null) {
+        try {
+          await sb.auth.signInWithIdToken(
+            provider: OAuthProvider.google,
+            idToken: googleUser.idToken!,
+            accessToken: googleUser.accessToken,
+          );
+        } catch (e) {
+          debugPrint('Optionnel: Supabase signInWithIdToken: $e');
+        }
+      }
+
+      if (user != null) {
+        if (user.isSuspended) {
+          _errorMessage =
+              'Ce compte a été suspendu par un administrateur. Connexion impossible.';
+          _isLoading = false;
+          notifyListeners();
+          return false;
+        }
+
+        // Utilisateur existant : mise à jour de lastLoginAt et photo si absente
+        final updated = user.copyWith(
+          lastLoginAt: DateTime.now(),
+          avatarUrl: (user.avatarUrl != null && user.avatarUrl!.isNotEmpty)
+              ? user.avatarUrl
+              : googleUser.picture,
+        );
+
+        userState.updateUser(updated);
+        _currentUser = updated;
+
+        if (sb != null) {
+          try {
+            await sb
+                .from(SupabaseConstants.profilesTable)
+                .update({
+                  'last_login_at': DateTime.now().toIso8601String(),
+                  if (user.avatarUrl == null || user.avatarUrl!.isEmpty)
+                    'avatar_url': googleUser.picture,
+                })
+                .eq('id', updated.id)
+                .timeout(const Duration(seconds: 4));
+          } catch (_) {}
+        }
+
+        notificationState.addNotification(
+          title: 'Connexion Google réussie',
+          message: 'Bon retour ${updated.fullName} !',
+          type: NotificationType.loginDetected,
+          relatedUserId: updated.id,
+        );
+      } else {
+        // Nouvel utilisateur : création automatique du compte
+        final name = googleUser.name.isNotEmpty
+            ? googleUser.name
+            : email.split('@').first;
+
+        final newUser = AppUser(
+          id: 'google_${DateTime.now().millisecondsSinceEpoch}',
+          fullName: name,
+          email: email,
+          avatarUrl: googleUser.picture,
+          role: UserRole.user,
+          status: UserStatus.active,
+          createdAt: DateTime.now(),
+          lastLoginAt: DateTime.now(),
+          level: 1,
+          heightCm: 170,
+          weightKg: 65.0,
+        );
+
+        userState.addUser(newUser);
+        _currentUser = newUser;
+
+        if (sb != null) {
+          try {
+            await sb
+                .from(SupabaseConstants.profilesTable)
+                .insert(newUser.toMap())
+                .timeout(const Duration(seconds: 4));
+          } catch (_) {}
+        }
+
+        notificationState.addNotification(
+          title: 'Compte Google créé',
+          message: 'Bienvenue sur StepQuest, $name !',
+          type: NotificationType.accountCreated,
+          relatedUserId: newUser.id,
+        );
+      }
+
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('loginWithGoogle error: $e');
+      _errorMessage = 'Erreur lors de la connexion avec Google : $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
   }
 
   /// Administrator Login with Role Verification

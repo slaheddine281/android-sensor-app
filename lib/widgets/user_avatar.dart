@@ -71,25 +71,7 @@ class UserAvatar extends StatelessWidget {
       }
     }
 
-    // 2. Photo issue de Face ID (face_photo_url) en fallback si aucune photo définie
-    final facePhoto = user?.facePhotoUrl;
-    if (facePhoto != null &&
-        facePhoto.trim().isNotEmpty &&
-        facePhoto != 'stored-locally') {
-      if (facePhoto.startsWith('data:image')) {
-        try {
-          final commaIdx = facePhoto.indexOf(',');
-          if (commaIdx != -1) {
-            final bytes = base64Decode(facePhoto.substring(commaIdx + 1));
-            return MemoryImage(bytes);
-          }
-        } catch (_) {}
-      } else if (facePhoto.startsWith('http://') ||
-          facePhoto.startsWith('https://')) {
-        return NetworkImage(facePhoto);
-      }
-    }
-
+    // Note: facePhotoUrl n'est PAS utilisée comme avatar — c'est uniquement pour la reconnaissance faciale.
     return null;
   }
 

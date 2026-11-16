@@ -313,21 +313,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Bouton principal : Modifier le profil
-                  AppButton(
-                    label: 'Modifier mon profil',
-                    icon: Icons.edit_rounded,
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const EditProfileScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Gestion biométrique Face ID (redirige vers le panneau de gestion)
+                  // Gestion biométrique Face ID
                   AppButton.secondary(
                     label: user.hasFaceRegistered
                         ? 'Gérer mon Face ID'
@@ -341,14 +327,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       );
                       if (mounted) setState(() {});
                     },
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Déconnexion
-                  AppButton.destructive(
-                    label: 'Déconnexion',
-                    icon: Icons.logout_rounded,
-                    onPressed: _handleSignOut,
                   ),
                   const SizedBox(height: 24),
                 ],

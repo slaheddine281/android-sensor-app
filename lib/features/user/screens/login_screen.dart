@@ -4,6 +4,7 @@ import '../../../services/mock_biometric_service.dart';
 import '../../../state/app_state_provider.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_text_field.dart';
+import '../../../widgets/google_sign_in_button.dart';
 import '../../../widgets/stepquest_logo.dart';
 import '../../admin/screens/admin_dashboard_screen.dart';
 import '../../admin/screens/admin_login_screen.dart';
@@ -131,6 +132,54 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       }
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const UserHomeScreen()),
+      );
+    }
+  }
+
+  Future<void> _handleGoogleLogin() async {
+    setState(() {
+      _isLoading = true;
+      _errorText = null;
+    });
+
+    final success = await context.auth.loginWithGoogle(
+      userState: context.users,
+      notificationState: context.notifications,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+      _errorText = context.auth.errorMessage;
+    });
+
+    if (success) {
+      final user = context.auth.currentUser!;
+      if (user.isAdmin) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                'Session administrateur ouverte (${user.fullName})'),
+            backgroundColor: AppColors.secondary,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const AdminDashboardScreen()),
+        );
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Bienvenue, ${user.fullName} ! (Connecté via Google)'),
+          backgroundColor: AppColors.secondary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const UserHomeScreen()),
       );
@@ -337,7 +386,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 18),
 
-                    // ── Séparateur Biométrique ──────────────────────────────
+                    // ── Séparateur Autres Méthodes ──────────────────────────────
                     Row(
                       children: [
                         Expanded(
@@ -350,7 +399,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
-                            'OU BIOMÉTRIE',
+                            'OU CONTINUER AVEC',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -371,6 +420,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                     const SizedBox(height: 14),
+
+                    // Connexion Google
+                    GoogleSignInButton(
+                      isLoading: _isLoading,
+                      onPressed: _isLoading ? null : _handleGoogleLogin,
+                    ),
+                    const SizedBox(height: 10),
 
                     // Connexion Face ID
                     BiometricQuickButton(

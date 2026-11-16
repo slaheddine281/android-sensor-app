@@ -3,6 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../state/app_state_provider.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_text_field.dart';
+import '../../../widgets/google_sign_in_button.dart';
 import '../../../widgets/password_strength_indicator.dart';
 import '../../../widgets/stepquest_logo.dart';
 import 'biometric_setup_screen.dart';
@@ -95,6 +96,40 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       // Onboarding Face ID
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const BiometricSetupScreen(isInitialOnboarding: true),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleGoogleSignUp() async {
+    setState(() {
+      _isLoading = true;
+      _errorText = null;
+    });
+
+    final success = await context.auth.loginWithGoogle(
+      userState: context.users,
+      notificationState: context.notifications,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+      _errorText = context.auth.errorMessage;
+    });
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Compte créé avec succès via Google !'),
+          backgroundColor: AppColors.secondary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => const BiometricSetupScreen(isInitialOnboarding: true),
@@ -323,6 +358,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       label: 'S\'inscrire & Configurer Face ID',
                       isLoading: _isLoading,
                       onPressed: _handleRegister,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── Séparateur Autres Méthodes ──────────────────────────
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Divider(
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            'OU',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                              color: isDark
+                                  ? const Color(0xFF64748B)
+                                  : AppColors.textMuted,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Divider(
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFE2E8F0),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Inscription Google
+                    GoogleSignInButton(
+                      label: 'S\'inscrire avec Google',
+                      isLoading: _isLoading,
+                      onPressed: _isLoading ? null : _handleGoogleSignUp,
                     ),
                     const SizedBox(height: 20),
 

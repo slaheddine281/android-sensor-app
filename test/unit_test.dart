@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stepquest/models/app_user.dart';
+import 'package:stepquest/services/google_auth_service.dart';
 import 'package:stepquest/state/auth_state.dart';
 import 'package:stepquest/state/notification_state.dart';
 import 'package:stepquest/state/user_state.dart';

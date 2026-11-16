@@ -8,7 +8,6 @@ import '../../admin/screens/admin_dashboard_screen.dart';
 import '../../shared/screens/notifications_screen.dart';
 import 'account_settings_screen.dart';
 import 'biometric_setup_screen.dart';
-import 'edit_profile_screen.dart';
 import 'user_profile_screen.dart';
 
 class UserHomeScreen extends StatefulWidget {
@@ -327,46 +326,33 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
               const SizedBox(height: 12),
 
               _buildQuickAccessTile(
-                icon: Icons.face_rounded,
-                iconColor: AppColors.secondary,
-                title: 'Reconnaissance Faciale Face ID',
-                subtitle: (user.biometricFaceEnabled && user.hasFaceRegistered)
-                    ? 'Gérer ou recalibrer votre scan facial'
-                    : 'Activer la connexion par visage',
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const BiometricSetupScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-
-              _buildQuickAccessTile(
-                icon: Icons.edit_note_rounded,
-                iconColor: AppColors.primaryLight,
-                title: 'Modifier mes mensurations',
-                subtitle: 'Mettre à jour taille, poids et profil',
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const EditProfileScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-
-              _buildQuickAccessTile(
                 icon: Icons.notifications_none_rounded,
                 iconColor: const Color(0xFFF59E0B),
                 title: 'Centre de notifications',
-                subtitle: 'Historique des alertes et connexions',
+                subtitle: unreadCount > 0
+                    ? '$unreadCount alerte(s) non lue(s)'
+                    : 'Historique des alertes et connexions',
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const NotificationsScreen(),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+
+              _buildQuickAccessTile(
+                icon: Icons.face_rounded,
+                iconColor: AppColors.secondary,
+                title: 'Sécurité Face ID',
+                subtitle: (user.biometricFaceEnabled && user.hasFaceRegistered)
+                    ? 'Configuré & Actif — Gérer ou recalibrer'
+                    : 'Non configuré — Activer la connexion faciale',
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const BiometricSetupScreen(),
                     ),
                   );
                 },
