@@ -7,7 +7,10 @@ import '../../../models/user_notification.dart';
 import '../../../state/app_state_provider.dart';
 import '../detectors/exercise_runner.dart';
 import '../detectors/guardian_balance_detector.dart';
+import '../detectors/plank_statue_detector.dart';
+import '../detectors/sit_up_rocket_detector.dart';
 import '../detectors/squat_tower_detector.dart';
+import '../detectors/wall_sit_detector.dart';
 import '../exercises_scope.dart';
 import '../models/exercise_type.dart';
 import '../models/ghost_run.dart';
@@ -20,7 +23,10 @@ import '../widgets/ghost_race_bar.dart';
 import '../widgets/guardian_orb_canvas.dart';
 import '../widgets/missing_sensor_view.dart';
 import '../widgets/pause_overlay.dart';
+import '../widgets/plank_statue_canvas.dart';
+import '../widgets/sit_up_rocket_canvas.dart';
 import '../widgets/squat_tower_canvas.dart';
+import '../widgets/wall_sit_canvas.dart';
 import 'exercise_results_screen.dart';
 
 enum _PlayPhase {
@@ -400,6 +406,78 @@ class _ExercisePlayScreenState extends State<ExercisePlayScreen>
               event: SquatTowerEvent.none,
             );
         return SquatTowerCanvas(snapshot: snap, pulseValue: pulseValue);
+
+      case ExerciseType.sitUpRocket:
+        final snap = runner?.sitUpSnapshot ??
+            SitUpRocketSnapshot(
+              elapsedMs: 0,
+              remainingMs: _briefConfig.roundDurationMs,
+              score: 0,
+              reps: 0,
+              targetReps:
+                  SitUpRocketConfig.forDifficulty(widget.difficulty).targetReps,
+              tiltDeg: 0,
+              sideRollDeg: 0,
+              liveFlame: 0,
+              altitudeRatio: 0,
+              boostFlashActive: false,
+              phase: SitUpPhase.lying,
+              flaggedCheatCount: 0,
+              cheatDurationMs: 0,
+              isPenaltyActive: false,
+              isComplete: false,
+              event: SitUpRocketEvent.none,
+            );
+        return SitUpRocketCanvas(snapshot: snap, pulseValue: pulseValue);
+
+      case ExerciseType.plankStatue:
+        final snap = runner?.plankSnapshot ??
+            PlankStatueSnapshot(
+              elapsedMs: 0,
+              remainingMs: _briefConfig.roundDurationMs,
+              score: 0,
+              orbX: 0,
+              orbY: 0,
+              tiltDeg: 0,
+              tremorMs2: 0,
+              multiplier: 1.0,
+              holdPercent: 100,
+              isInSafeZone: true,
+              isInPerfectZone: true,
+              flaggedCheatCount: 0,
+              cheatDurationMs: 0,
+              isPenaltyActive: false,
+              isComplete: false,
+              event: PlankStatueEvent.none,
+            );
+        return Center(
+          child: PlankStatueCanvas(snapshot: snap, pulseValue: pulseValue),
+        );
+
+      case ExerciseType.wallSit:
+        final snap = runner?.wallSitSnapshot ??
+            WallSitSnapshot(
+              elapsedMs: 0,
+              remainingMs: _briefConfig.roundDurationMs,
+              score: 0,
+              driftX: 0,
+              driftY: 0,
+              tiltDeg: 0,
+              tremorMs2: 0,
+              multiplier: 1.0,
+              holdPercent: 100,
+              chargeRatio: 0,
+              isInSafeZone: true,
+              isInPerfectZone: true,
+              flaggedCheatCount: 0,
+              cheatDurationMs: 0,
+              isPenaltyActive: false,
+              isComplete: false,
+              event: WallSitEvent.none,
+            );
+        return Center(
+          child: WallSitCanvas(snapshot: snap, pulseValue: pulseValue),
+        );
 
       case ExerciseType.guardianBalance:
       default:

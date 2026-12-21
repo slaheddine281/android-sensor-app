@@ -1,11 +1,15 @@
-import '../models/exercise_type.dart';
+﻿import '../models/exercise_type.dart';
 import '../models/ghost_run.dart';
 import '../sensors/accelerometer_sample.dart';
 import '../sensors/calibration_collector.dart';
+import 'batch_a_thresholds.dart';
 import 'guardian_balance_detector.dart';
+import 'plank_statue_detector.dart';
+import 'sit_up_rocket_detector.dart';
 import 'squat_tower_detector.dart';
+import 'wall_sit_detector.dart';
 
-/// Résumé d'affichage de configuration pour l'écran `ExerciseBriefScreen`.
+/// RÃ©sumÃ© d'affichage de configuration pour l'Ã©cran `ExerciseBriefScreen`.
 class ExerciseBriefConfig {
   final int roundDurationMs;
   final int targetScore;
@@ -25,7 +29,7 @@ class ExerciseBriefConfig {
           roundDurationMs: c.roundDurationMs,
           targetScore: c.targetScore,
           detailHintFr:
-              'Zone de tolérance : ±${c.safeTiltDeg.toStringAsFixed(0)}° · Calibration auto de ${type.calibrationSeconds} s.',
+              'Zone de tolÃ©rance : Â±${c.safeTiltDeg.toStringAsFixed(0)}Â° Â· Calibration auto de ${type.calibrationSeconds} s.',
         );
       case ExerciseType.squatTower:
         final c = SquatTowerConfig.forDifficulty(difficulty);
@@ -33,19 +37,43 @@ class ExerciseBriefConfig {
           roundDurationMs: c.roundDurationMs,
           targetScore: c.targetScore,
           detailHintFr:
-              'Objectif : ${c.targetFloors} étages en ${c.roundDurationMs ~/ 1000} s · Rythme régulier = +50 % étage doré.',
+              'Objectif : ${c.targetFloors} Ã©tages en ${c.roundDurationMs ~/ 1000} s Â· Rythme rÃ©gulier = +50 % Ã©tage dorÃ©.',
+        );
+      case ExerciseType.sitUpRocket:
+        final c = SitUpRocketConfig.forDifficulty(difficulty);
+        return ExerciseBriefConfig(
+          roundDurationMs: c.roundDurationMs,
+          targetScore: c.targetScore,
+          detailHintFr:
+              'Objectif : ${c.targetReps} abdos en ${c.roundDurationMs ~/ 1000} s Â· Inclinaison cible ${c.upTiltDeg.toStringAsFixed(0)}Â°.',
+        );
+      case ExerciseType.plankStatue:
+        final c = PlankStatueThresholds.forDifficulty(difficulty);
+        return ExerciseBriefConfig(
+          roundDurationMs: c.roundDurationMs,
+          targetScore: c.targetScore,
+          detailHintFr:
+              'Tiens ${c.roundDurationMs ~/ 1000} s immobile (tolÃ©rance Â±${c.safeTiltDeg.toStringAsFixed(0)}Â°).',
+        );
+      case ExerciseType.wallSit:
+        final c = WallSitThresholds.forDifficulty(difficulty);
+        return ExerciseBriefConfig(
+          roundDurationMs: c.roundDurationMs,
+          targetScore: c.targetScore,
+          detailHintFr:
+              'Tiens la chaise ${c.roundDurationMs ~/ 1000} s (tolÃ©rance Â±${c.safeTiltDeg.toStringAsFixed(0)}Â°).',
         );
       default:
         return ExerciseBriefConfig(
           roundDurationMs: 45000,
           targetScore: 1000,
-          detailHintFr: 'Bientôt disponible.',
+          detailHintFr: 'BientÃ´t disponible.',
         );
     }
   }
 }
 
-/// Événement générique de retour son/vibration produit par un détecteur.
+/// Ã‰vÃ©nement gÃ©nÃ©rique de retour son/vibration produit par un dÃ©tecteur.
 enum ExerciseRunnerEvent {
   none,
   perfectZoneEntered,
@@ -56,7 +84,7 @@ enum ExerciseRunnerEvent {
   completed,
 }
 
-/// Instantané HUD commun utilisé par `ExercisePlayScreen`.
+/// InstantanÃ© HUD commun utilisÃ© par `ExercisePlayScreen`.
 class ExerciseHudSnapshot {
   final int elapsedMs;
   final int remainingMs;
@@ -95,8 +123,8 @@ class ExerciseHudSnapshot {
   });
 }
 
-/// Adaptateur commun permettant à `ExercisePlayScreen` d'exécuter n'importe
-/// quel exercice sans dupliquer la calibration, le compte à rebours ou `onPause`.
+/// Adaptateur commun permettant Ã  `ExercisePlayScreen` d'exÃ©cuter n'importe
+/// quel exercice sans dupliquer la calibration, le compte Ã  rebours ou `onPause`.
 abstract class ExerciseRunner {
   int get roundDurationMs;
   int get targetScore;
@@ -108,9 +136,12 @@ abstract class ExerciseRunner {
   void resetTimestampAnchor();
   ExerciseHudSnapshot addSample(AccelerometerSample sample);
 
-  /// Utilisé par `ExercisePlayScreen` pour choisir le bon `CustomPainter`.
+  /// UtilisÃ© par `ExercisePlayScreen` pour choisir le bon `CustomPainter`.
   GuardianBalanceSnapshot? get guardianSnapshot => null;
   SquatTowerSnapshot? get squatSnapshot => null;
+  SitUpRocketSnapshot? get sitUpSnapshot => null;
+  PlankStatueSnapshot? get plankSnapshot => null;
+  WallSitSnapshot? get wallSitSnapshot => null;
 }
 
 ExerciseRunner createExerciseRunner({
@@ -123,6 +154,27 @@ ExerciseRunner createExerciseRunner({
       return _SquatTowerRunner(
         SquatTowerDetector(
           config: SquatTowerConfig.forDifficulty(difficulty),
+          baseline: baseline,
+        ),
+      );
+    case ExerciseType.sitUpRocket:
+      return _SitUpRocketRunner(
+        SitUpRocketDetector(
+          config: SitUpRocketConfig.forDifficulty(difficulty),
+          baseline: baseline,
+        ),
+      );
+    case ExerciseType.plankStatue:
+      return _PlankStatueRunner(
+        PlankStatueDetector(
+          difficulty: difficulty,
+          baseline: baseline,
+        ),
+      );
+    case ExerciseType.wallSit:
+      return _WallSitRunner(
+        WallSitDetector(
+          difficulty: difficulty,
           baseline: baseline,
         ),
       );
@@ -168,8 +220,8 @@ class _GuardianBalanceRunner extends ExerciseRunner {
         targetScore: targetScore,
         primaryMetric: 100,
         stat2Label: 'Multiplicateur',
-        stat2Value: '×1',
-        stat3Label: 'Stabilité',
+        stat2Value: 'Ã—1',
+        stat3Label: 'StabilitÃ©',
         stat3Value: '100%',
         isWarning: false,
         isPositive: true,
@@ -195,12 +247,12 @@ class _GuardianBalanceRunner extends ExerciseRunner {
       GuardianBalanceEvent.none => ExerciseRunnerEvent.none,
     };
     final msg = s.isPenaltyActive
-        ? 'Secousse détectée (${s.flaggedCheatCount}/5) — reste calme !'
+        ? 'Secousse dÃ©tectÃ©e (${s.flaggedCheatCount}/5) â€” reste calme !'
         : (s.isInPerfectZone
             ? 'Zone parfaite ! Continue ainsi.'
             : (s.isInSafeZone
                 ? 'Bien ! Rapproche l\'orbe du centre.'
-                : 'Inclinaison ${s.tiltDeg.toStringAsFixed(0)}° — recentre doucement.'));
+                : 'Inclinaison ${s.tiltDeg.toStringAsFixed(0)}Â° â€” recentre doucement.'));
 
     return ExerciseHudSnapshot(
       elapsedMs: s.elapsedMs,
@@ -210,9 +262,264 @@ class _GuardianBalanceRunner extends ExerciseRunner {
       primaryMetric: s.stabilityPercent,
       stat2Label: 'Multiplicateur',
       stat2Value:
-          '×${s.multiplier.toStringAsFixed(s.multiplier == s.multiplier.roundToDouble() ? 0 : 1)}',
-      stat3Label: 'Stabilité',
+          'Ã—${s.multiplier.toStringAsFixed(s.multiplier == s.multiplier.roundToDouble() ? 0 : 1)}',
+      stat3Label: 'StabilitÃ©',
       stat3Value: '${s.stabilityPercent.round()}%',
+      isWarning: s.isPenaltyActive,
+      isPositive: s.isInPerfectZone,
+      statusMessage: msg,
+      flaggedCheatCount: s.flaggedCheatCount,
+      cheatDurationMs: s.cheatDurationMs,
+      isComplete: s.isComplete,
+      event: event,
+    );
+  }
+}
+
+class _SitUpRocketRunner extends ExerciseRunner {
+  final SitUpRocketDetector detector;
+
+  _SitUpRocketRunner(this.detector);
+
+  @override
+  int get roundDurationMs => detector.config.roundDurationMs;
+
+  @override
+  int get targetScore => detector.config.targetScore;
+
+  @override
+  List<GhostPoint> get checkpoints => detector.checkpoints;
+
+  @override
+  int get flaggedCheatCount => detector.flaggedCheatCount;
+
+  @override
+  int get cheatDurationMs => detector.cheatDurationMs;
+
+  @override
+  SitUpRocketSnapshot? get sitUpSnapshot => detector.lastSnapshot;
+
+  @override
+  ExerciseHudSnapshot get initialSnapshot => ExerciseHudSnapshot(
+        elapsedMs: 0,
+        remainingMs: roundDurationMs,
+        score: 0,
+        targetScore: targetScore,
+        primaryMetric: 0,
+        stat2Label: 'Abdos',
+        stat2Value: '0/${detector.config.targetReps}',
+        stat3Label: 'Inclinaison',
+        stat3Value: '0Â°',
+        isWarning: false,
+        isPositive: false,
+        statusMessage: 'RelÃ¨ve le buste en douceur pour faire dÃ©coller la fusÃ©e !',
+        flaggedCheatCount: 0,
+        cheatDurationMs: 0,
+        isComplete: false,
+        event: ExerciseRunnerEvent.none,
+      );
+
+  @override
+  void resetTimestampAnchor() => detector.resetTimestampAnchor();
+
+  @override
+  ExerciseHudSnapshot addSample(AccelerometerSample sample) {
+    final s = detector.addSample(sample);
+    final event = switch (s.event) {
+      SitUpRocketEvent.repValid => ExerciseRunnerEvent.repValid,
+      SitUpRocketEvent.shakeRejected => ExerciseRunnerEvent.shakePenalty,
+      SitUpRocketEvent.completed => ExerciseRunnerEvent.completed,
+      SitUpRocketEvent.none => ExerciseRunnerEvent.none,
+    };
+
+    final msg = s.feedbackMessage ??
+        (s.phase == SitUpPhase.rising
+            ? 'Bien montÃ© ! Redescends doucement au sol.'
+            : 'Incline le buste vers ${detector.config.upTiltDeg.toStringAsFixed(0)}Â° pour dÃ©coller.');
+
+    return ExerciseHudSnapshot(
+      elapsedMs: s.elapsedMs,
+      remainingMs: s.remainingMs,
+      score: s.score,
+      targetScore: targetScore,
+      primaryMetric: s.reps.toDouble(),
+      stat2Label: 'Abdos',
+      stat2Value: '${s.reps}/${detector.config.targetReps}',
+      stat3Label: 'Inclinaison',
+      stat3Value: '${s.tiltDeg.toStringAsFixed(0)}Â°',
+      isWarning: s.isPenaltyActive,
+      isPositive: s.boostFlashActive || s.phase == SitUpPhase.rising,
+      statusMessage: msg,
+      flaggedCheatCount: s.flaggedCheatCount,
+      cheatDurationMs: s.cheatDurationMs,
+      isComplete: s.isComplete,
+      event: event,
+    );
+  }
+}
+
+class _PlankStatueRunner extends ExerciseRunner {
+  final PlankStatueDetector detector;
+
+  _PlankStatueRunner(this.detector);
+
+  @override
+  int get roundDurationMs => detector.config.roundDurationMs;
+
+  @override
+  int get targetScore => detector.config.targetScore;
+
+  @override
+  List<GhostPoint> get checkpoints => detector.checkpoints;
+
+  @override
+  int get flaggedCheatCount => detector.flaggedCheatCount;
+
+  @override
+  int get cheatDurationMs => detector.cheatDurationMs;
+
+  @override
+  PlankStatueSnapshot? get plankSnapshot => detector.lastSnapshot;
+
+  @override
+  ExerciseHudSnapshot get initialSnapshot => ExerciseHudSnapshot(
+        elapsedMs: 0,
+        remainingMs: roundDurationMs,
+        score: 0,
+        targetScore: targetScore,
+        primaryMetric: 100,
+        stat2Label: 'Multiplicateur',
+        stat2Value: 'Ã—1',
+        stat3Label: 'Gainage',
+        stat3Value: '100%',
+        isWarning: false,
+        isPositive: true,
+        statusMessage: 'Reste immobile comme une statue !',
+        flaggedCheatCount: 0,
+        cheatDurationMs: 0,
+        isComplete: false,
+        event: ExerciseRunnerEvent.none,
+      );
+
+  @override
+  void resetTimestampAnchor() => detector.resetTimestampAnchor();
+
+  @override
+  ExerciseHudSnapshot addSample(AccelerometerSample sample) {
+    final s = detector.addSample(sample);
+    final event = switch (s.event) {
+      PlankStatueEvent.enteredPerfectZone =>
+        ExerciseRunnerEvent.perfectZoneEntered,
+      PlankStatueEvent.leftSafeZone => ExerciseRunnerEvent.leftSafeZone,
+      PlankStatueEvent.shakePenalty => ExerciseRunnerEvent.shakePenalty,
+      PlankStatueEvent.completed => ExerciseRunnerEvent.completed,
+      PlankStatueEvent.none => ExerciseRunnerEvent.none,
+    };
+    final msg = s.isPenaltyActive
+        ? 'Secousse dÃ©tectÃ©e (${s.flaggedCheatCount}/5) â€” respire et stabilise.'
+        : (s.isInPerfectZone
+            ? 'Gainage parfait ! Bouclier chargÃ©.'
+            : (s.isInSafeZone
+                ? 'Solide ! Reste bien stable.'
+                : 'Recentre doucement ta posture (${s.tiltDeg.toStringAsFixed(0)}Â°).'));
+
+    return ExerciseHudSnapshot(
+      elapsedMs: s.elapsedMs,
+      remainingMs: s.remainingMs,
+      score: s.score,
+      targetScore: targetScore,
+      primaryMetric: s.holdPercent,
+      stat2Label: 'Multiplicateur',
+      stat2Value:
+          'Ã—${s.multiplier.toStringAsFixed(s.multiplier == s.multiplier.roundToDouble() ? 0 : 1)}',
+      stat3Label: 'Gainage',
+      stat3Value: '${s.holdPercent.round()}%',
+      isWarning: s.isPenaltyActive,
+      isPositive: s.isInPerfectZone,
+      statusMessage: msg,
+      flaggedCheatCount: s.flaggedCheatCount,
+      cheatDurationMs: s.cheatDurationMs,
+      isComplete: s.isComplete,
+      event: event,
+    );
+  }
+}
+
+class _WallSitRunner extends ExerciseRunner {
+  final WallSitDetector detector;
+
+  _WallSitRunner(this.detector);
+
+  @override
+  int get roundDurationMs => detector.config.roundDurationMs;
+
+  @override
+  int get targetScore => detector.config.targetScore;
+
+  @override
+  List<GhostPoint> get checkpoints => detector.checkpoints;
+
+  @override
+  int get flaggedCheatCount => detector.flaggedCheatCount;
+
+  @override
+  int get cheatDurationMs => detector.cheatDurationMs;
+
+  @override
+  WallSitSnapshot? get wallSitSnapshot => detector.lastSnapshot;
+
+  @override
+  ExerciseHudSnapshot get initialSnapshot => ExerciseHudSnapshot(
+        elapsedMs: 0,
+        remainingMs: roundDurationMs,
+        score: 0,
+        targetScore: targetScore,
+        primaryMetric: 100,
+        stat2Label: 'Multiplicateur',
+        stat2Value: 'Ã—1',
+        stat3Label: 'Tenue',
+        stat3Value: '100%',
+        isWarning: false,
+        isPositive: true,
+        statusMessage: 'Tiens la chaise Ã  90Â° sans bouger !',
+        flaggedCheatCount: 0,
+        cheatDurationMs: 0,
+        isComplete: false,
+        event: ExerciseRunnerEvent.none,
+      );
+
+  @override
+  void resetTimestampAnchor() => detector.resetTimestampAnchor();
+
+  @override
+  ExerciseHudSnapshot addSample(AccelerometerSample sample) {
+    final s = detector.addSample(sample);
+    final event = switch (s.event) {
+      WallSitEvent.enteredPerfectZone => ExerciseRunnerEvent.perfectZoneEntered,
+      WallSitEvent.leftSafeZone => ExerciseRunnerEvent.leftSafeZone,
+      WallSitEvent.shakePenalty => ExerciseRunnerEvent.shakePenalty,
+      WallSitEvent.completed => ExerciseRunnerEvent.completed,
+      WallSitEvent.none => ExerciseRunnerEvent.none,
+    };
+    final msg = s.isPenaltyActive
+        ? 'Secousse dÃ©tectÃ©e (${s.flaggedCheatCount}/5) â€” garde les cuisses stables.'
+        : (s.isInPerfectZone
+            ? 'Chaise parfaite ! L\'Ã©nergie grimpe vite.'
+            : (s.isInSafeZone
+                ? 'Tiens bon ! Respire calmement.'
+                : 'Angle instable (${s.tiltDeg.toStringAsFixed(0)}Â°) â€” stabilise les genoux.'));
+
+    return ExerciseHudSnapshot(
+      elapsedMs: s.elapsedMs,
+      remainingMs: s.remainingMs,
+      score: s.score,
+      targetScore: targetScore,
+      primaryMetric: s.holdPercent,
+      stat2Label: 'Multiplicateur',
+      stat2Value:
+          'Ã—${s.multiplier.toStringAsFixed(s.multiplier == s.multiplier.roundToDouble() ? 0 : 1)}',
+      stat3Label: 'Tenue',
+      stat3Value: '${s.holdPercent.round()}%',
       isWarning: s.isPenaltyActive,
       isPositive: s.isInPerfectZone,
       statusMessage: msg,
@@ -254,13 +561,13 @@ class _SquatTowerRunner extends ExerciseRunner {
         score: 0,
         targetScore: targetScore,
         primaryMetric: 0,
-        stat2Label: 'Étages',
+        stat2Label: 'Ã‰tages',
         stat2Value: '0/${detector.config.targetFloors}',
         stat3Label: 'Bonus',
         stat3Value: '0',
         isWarning: false,
         isPositive: false,
-        statusMessage: 'Descends doucement puis remonte pour poser un étage !',
+        statusMessage: 'Descends doucement puis remonte pour poser un Ã©tage !',
         flaggedCheatCount: 0,
         cheatDurationMs: 0,
         isComplete: false,
@@ -284,16 +591,16 @@ class _SquatTowerRunner extends ExerciseRunner {
     String msg;
     if (s.isPenaltyActive) {
       msg = s.feedbackMessage ??
-          'Secousse détectée (${s.flaggedCheatCount}/5) — fais des squats fluides.';
+          'Secousse dÃ©tectÃ©e (${s.flaggedCheatCount}/5) â€” fais des squats fluides.';
     } else if (s.feedbackMessage != null) {
       msg = s.feedbackMessage!;
     } else {
       msg = switch (s.phase) {
-        SquatPhase.descending => 'Descente détectée... tiens le contrôle !',
+        SquatPhase.descending => 'Descente dÃ©tectÃ©e... tiens le contrÃ´le !',
         SquatPhase.bottom => 'En bas ! Pousse fort pour remonter.',
-        SquatPhase.ascending => 'Remontée — étage presque validé !',
+        SquatPhase.ascending => 'RemontÃ©e â€” Ã©tage presque validÃ© !',
         SquatPhase.idle =>
-          'Enchaîne un squat fluide (${s.floors}/${detector.config.targetFloors} étages).',
+          'EnchaÃ®ne un squat fluide (${s.floors}/${detector.config.targetFloors} Ã©tages).',
       };
     }
 
@@ -303,9 +610,9 @@ class _SquatTowerRunner extends ExerciseRunner {
       score: s.score,
       targetScore: targetScore,
       primaryMetric: s.floors.toDouble(),
-      stat2Label: 'Étages',
+      stat2Label: 'Ã‰tages',
       stat2Value: '${s.floors}/${detector.config.targetFloors}',
-      stat3Label: 'Bonus dorés',
+      stat3Label: 'Bonus dorÃ©s',
       stat3Value: '${s.bonusFloors}',
       isWarning: s.isPenaltyActive,
       isPositive: s.event == SquatTowerEvent.tempoBonus ||
