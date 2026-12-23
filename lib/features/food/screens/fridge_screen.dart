@@ -48,7 +48,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
         setState(() {
           _onlineResults = results;
           if (results.isEmpty) {
-            _onlineError = 'Aucun rÃƒÂ©sultat en ligne pour Ã‚Â« $term Ã‚Â».';
+            _onlineError = 'Aucun rÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©sultat en ligne pour ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â« $term ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â».';
           }
         });
       }
@@ -57,7 +57,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
         setState(() {
           _onlineResults = [];
           _onlineError =
-              'Recherche en ligne indisponible Ã¢â‚¬â€ le catalogue local reste utilisable.';
+              'Recherche en ligne indisponible ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â le catalogue local reste utilisable.';
         });
       }
     } finally {
@@ -186,7 +186,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
           IconButton(
             onPressed: _showAddCustomItemDialog,
             icon: const Icon(Icons.add_rounded),
-            tooltip: 'Ajouter un aliment personnalisÃƒÂ©',
+            tooltip: 'Ajouter un aliment personnalisÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©',
           ),
         ],
       ),
@@ -228,7 +228,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${food.fridgeItems.length} aliments Ã‚Â· ${food.suggestions.length} repas possibles',
+                      '${food.fridgeItems.length} aliments ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· ${food.suggestions.length} repas possibles',
                       style: TextStyle(fontSize: 13, color: textSecondary),
                     ),
                   ),
@@ -261,7 +261,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 children: [
                   if (_onlineResults.isNotEmpty) ...[
                     Text(
-                      'RÃƒÂ©sultats Open Food Facts',
+                      'RÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©sultats Open Food Facts',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -306,9 +306,9 @@ class _FridgeScreenState extends State<FridgeScreen> {
                   const SizedBox(height: 8),
                   if (available.isEmpty)
                     const EmptyState(
-                      title: 'Aucun aliment ÃƒÂ  ajouter',
+                      title: 'Aucun aliment ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â  ajouter',
                       description:
-                          'Essayez une autre recherche ou ajoutez un aliment personnalisÃƒÂ©.',
+                          'Essayez une autre recherche ou ajoutez un aliment personnalisÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©.',
                       icon: Icons.search_off_rounded,
                     )
                   else
@@ -363,7 +363,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                   ),
                 ),
                 Text(
-                  '${item.calories} kcal/portion Â· ${item.totalCalories} kcal total',
+                  '${item.calories} kcal/portion | ${item.totalCalories} kcal total',
                   style: TextStyle(fontSize: 12, color: textSecondary),
                 ),
                 if (checked)
@@ -380,9 +380,19 @@ class _FridgeScreenState extends State<FridgeScreen> {
                                 .setFridgeItemQuantity(item, item.quantity - 1);
                           }
                         }),
-                        Text(
-                          'QtÃ© ${item.quantity}',
-                          style: TextStyle(fontSize: 12, color: textPrimary, fontWeight: FontWeight.w600),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF334155) : AppColors.divider,
+                            ),
+                          ),
+                          child: Text(
+                            'Qt\u00e9 : ',
+                            style: TextStyle(fontSize: 12, color: textPrimary, fontWeight: FontWeight.w700),
+                          ),
                         ),
                         _qtyChip(isDark, Icons.add, () {
                           context.food
