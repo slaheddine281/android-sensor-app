@@ -10,9 +10,12 @@ import '../../user/screens/account_settings_screen.dart';
 import '../../user/screens/user_home_screen.dart';
 import '../../user/screens/user_profile_screen.dart';
 import '../models/fridge_item.dart';
+import '../services/open_food_facts_service.dart';
 
 class FridgeScreen extends StatefulWidget {
-  const FridgeScreen({super.key});
+  final OpenFoodFactsService? apiService;
+
+  const FridgeScreen({super.key, this.apiService});
 
   @override
   State<FridgeScreen> createState() => _FridgeScreenState();
@@ -21,11 +24,47 @@ class FridgeScreen extends StatefulWidget {
 class _FridgeScreenState extends State<FridgeScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  bool _isLoadingOnline = false;
+  String? _onlineError;
+  List<FridgeItem> _onlineResults = [];
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _searchOnline() async {
+    final term = _query.trim();
+    if (term.isEmpty) return;
+    setState(() {
+      _isLoadingOnline = true;
+      _onlineError = null;
+    });
+    try {
+      final service = widget.apiService ?? OpenFoodFactsService();
+      final results = await service.search(term);
+      if (mounted) {
+        setState(() {
+          _onlineResults = results;
+          if (results.isEmpty) {
+            _onlineError = 'Aucun résultat en ligne pour « $term ».';
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _onlineResults = [];
+          _onlineError =
+              'Recherche en ligne indisponible — le catalogue local reste utilisable.';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingOnline = false);
+      }
+    }
   }
 
   void _onBottomNavTapped(int index) {
@@ -177,26 +216,60 @@ class _FridgeScreenState extends State<FridgeScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
               child: Row(
                 children: [
-                  Text(
-                    '${food.fridgeItems.length} aliments · ${food.suggestions.length} repas possibles',
-                    style: TextStyle(fontSize: 13, color: textSecondary),
+                  Expanded(
+                    child: Text(
+                      '${food.fridgeItems.length} aliments · ${food.suggestions.length} repas possibles',
+                      style: TextStyle(fontSize: 13, color: textSecondary),
+                    ),
                   ),
-                  const Spacer(),
                   TextButton.icon(
-                    onPressed: _showAddCustomItemDialog,
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Personnalisé'),
+                    onPressed: _query.trim().isEmpty || _isLoadingOnline
+                        ? null
+                        : _searchOnline,
+                    icon: const Icon(Icons.cloud_download_outlined, size: 18),
+                    label: const Text('Open Food Facts'),
                   ),
                 ],
               ),
             ),
+            if (_isLoadingOnline)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 6),
+                child: LinearProgressIndicator(),
+              ),
+            if (_onlineError != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                child: Text(
+                  _onlineError!,
+                  style: const TextStyle(fontSize: 12, color: AppColors.error),
+                ),
+              ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                 children: [
+                  if (_onlineResults.isNotEmpty) ...[
+                    Text(
+                      'Résultats Open Food Facts',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ..._onlineResults.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _buildOnlineItemCard(item, isDark),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   if (selected.isNotEmpty) ...[
                     Text(
                       'Dans mon frigo',
@@ -292,6 +365,44 @@ class _FridgeScreenState extends State<FridgeScreen> {
           if (checked)
             const Icon(Icons.check_circle_rounded,
                 color: AppColors.secondary, size: 20),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOnlineItemCard(FridgeItem item, bool isDark) {
+    final textPrimary = isDark ? Colors.white : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? const Color(0xFF94A3B8) : AppColors.textSecondary;
+    final added = context.food.isSelected(item.name);
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onTap: () => context.food.addFridgeItem(item),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: textPrimary,
+                  ),
+                ),
+                Text(
+                  '${item.calories} kcal / 100 g',
+                  style: TextStyle(fontSize: 12, color: textSecondary),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            added ? Icons.check_circle_rounded : Icons.add_circle_outline,
+            color: added ? AppColors.secondary : AppColors.primary,
+          ),
         ],
       ),
     );
