@@ -3,6 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../state/app_state_provider.dart';
 import '../../../widgets/app_app_bar.dart';
 import '../../../widgets/app_bottom_navigation.dart';
+import '../../food/screens/food_home_screen.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_card.dart';
 import 'biometric_setup_screen.dart';
@@ -35,6 +36,10 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     } else if (index == 2) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const UserProfileScreen()),
+      );
+    } else if (index == 4) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const FoodHomeScreen()),
       );
     }
   }

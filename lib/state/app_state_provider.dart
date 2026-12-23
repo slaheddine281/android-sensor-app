@@ -6,6 +6,7 @@ import 'marketplace_state.dart';
 import 'notification_state.dart';
 import 'user_state.dart';
 import 'wallet_state.dart';
+import '../features/food/state/food_state.dart';
 import '../services/mock_biometric_service.dart';
 
 class AppStateProvider extends InheritedWidget {
@@ -17,6 +18,7 @@ class AppStateProvider extends InheritedWidget {
   final MarketplaceState marketplaceState;
   final WalletState walletState;
   final InventoryState inventoryState;
+  final FoodState foodState;
 
   const AppStateProvider({
     super.key,
@@ -28,6 +30,7 @@ class AppStateProvider extends InheritedWidget {
     required this.marketplaceState,
     required this.walletState,
     required this.inventoryState,
+    required this.foodState,
     required super.child,
   });
 
@@ -54,4 +57,5 @@ extension AppStateExtensions on BuildContext {
       AppStateProvider.of(this).marketplaceState;
   WalletState get wallet => AppStateProvider.of(this).walletState;
   InventoryState get inventory => AppStateProvider.of(this).inventoryState;
+  FoodState get food => AppStateProvider.of(this).foodState;
 }

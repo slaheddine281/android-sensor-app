@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stepquest/core/theme/app_theme.dart';
 import 'package:stepquest/data/mock_products.dart';
 import 'package:stepquest/data/mock_users.dart';
+import 'package:stepquest/features/food/state/food_state.dart';
 import 'package:stepquest/features/marketplace/screens/character_customization_screen.dart';
 import 'package:stepquest/features/marketplace/screens/daily_shop_screen.dart';
 import 'package:stepquest/features/marketplace/screens/inventory_screen.dart';
@@ -413,6 +414,7 @@ void main() {
         marketplaceState: marketplaceState,
         walletState: walletState,
         inventoryState: inventoryState,
+        foodState: FoodState(wallet: walletState, notifications: notificationState),
         child: MaterialApp(
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,

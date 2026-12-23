@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'core/navigation/app_router.dart';
+import 'features/food/state/food_state.dart';
 import 'core/theme/app_theme.dart';
 import 'services/mock_biometric_service.dart';
 import 'state/app_settings_state.dart';
@@ -27,6 +28,7 @@ class _StepQuestAppState extends State<StepQuestApp> {
   late final MarketplaceState _marketplaceState;
   late final WalletState _walletState;
   late final InventoryState _inventoryState;
+  late final FoodState _foodState;
 
   @override
   void initState() {
@@ -39,6 +41,12 @@ class _StepQuestAppState extends State<StepQuestApp> {
     _marketplaceState = MarketplaceState();
     _walletState = WalletState(initialBalance: 1250);
     _inventoryState = InventoryState();
+    _foodState = FoodState(
+      wallet: _walletState,
+      auth: _authState,
+      users: _userState,
+      notifications: _notificationState,
+    );
   }
 
   @override
@@ -50,6 +58,7 @@ class _StepQuestAppState extends State<StepQuestApp> {
     _marketplaceState.dispose();
     _walletState.dispose();
     _inventoryState.dispose();
+    _foodState.dispose();
     super.dispose();
   }
 
@@ -64,6 +73,7 @@ class _StepQuestAppState extends State<StepQuestApp> {
       marketplaceState: _marketplaceState,
       walletState: _walletState,
       inventoryState: _inventoryState,
+      foodState: _foodState,
       child: ListenableBuilder(
         listenable: Listenable.merge([
           _authState,
@@ -73,6 +83,7 @@ class _StepQuestAppState extends State<StepQuestApp> {
           _marketplaceState,
           _walletState,
           _inventoryState,
+          _foodState,
         ]),
         builder: (context, _) {
           return MaterialApp(

@@ -3,6 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../state/app_state_provider.dart';
 import '../../../widgets/app_bottom_navigation.dart';
+import '../../food/screens/food_home_screen.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/role_badge.dart';
@@ -37,6 +38,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     } else if (index == 3) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
+      );
+    } else if (index == 4) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const FoodHomeScreen(),
+        ),
       );
     }
   }

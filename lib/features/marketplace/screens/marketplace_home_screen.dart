@@ -5,6 +5,7 @@ import '../../../models/product_category.dart';
 import '../../../state/app_state_provider.dart';
 import '../../../widgets/app_bottom_navigation.dart';
 import '../../../widgets/app_card.dart';
+import '../../food/screens/food_home_screen.dart';
 import '../../../widgets/category_chip.dart';
 import '../../../widgets/coin_balance.dart';
 import '../../../widgets/empty_state.dart';
@@ -51,6 +52,10 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
     } else if (index == 3) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
+      );
+    } else if (index == 4) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const FoodHomeScreen()),
       );
     }
   }

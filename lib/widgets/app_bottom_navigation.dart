@@ -49,6 +49,11 @@ class AppBottomNavigation extends StatelessWidget {
           activeIcon: Icons.settings_rounded,
           label: 'Paramètres',
         ),
+        BottomNavItem(
+          icon: Icons.restaurant_menu_outlined,
+          activeIcon: Icons.restaurant_menu_rounded,
+          label: 'Alimentation',
+        ),
       ];
 
   // Pre-configured for Admin Space

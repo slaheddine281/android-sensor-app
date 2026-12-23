@@ -5,6 +5,7 @@ import '../../../widgets/app_bottom_navigation.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/coin_balance.dart';
 import '../../../widgets/user_avatar.dart';
+import '../../food/screens/food_home_screen.dart';
 import '../../marketplace/screens/marketplace_home_screen.dart';
 import '../../shared/screens/notifications_screen.dart';
 import 'account_settings_screen.dart';
@@ -35,6 +36,10 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     } else if (index == 3) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
+      );
+    } else if (index == 4) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const FoodHomeScreen()),
       );
     }
   }
