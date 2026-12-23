@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../features/admin/screens/admin_dashboard_screen.dart';
 import '../../features/food/screens/food_home_screen.dart';
+import '../../features/food/screens/fridge_screen.dart';
 import '../../features/admin/screens/admin_login_screen.dart';
 import '../../features/admin/screens/edit_user_admin_screen.dart';
 import '../../features/admin/screens/user_details_screen.dart';
@@ -65,8 +66,9 @@ class AppRoutes {
   static const String characterCustomization = '/character-customization';
   static const String storePurchaseSuccess = '/store/purchase-success';
 
-  // Food (EcoFood) route
+  // Food (EcoFood) routes
   static const String foodHome = '/food';
+  static const String foodFridge = '/food/fridge';
 
   static Route<dynamic> onGenerateRoute(
     RouteSettings settings,
@@ -199,6 +201,9 @@ class AppRoutes {
 
       case foodHome:
         return MaterialPageRoute(builder: (_) => const FoodHomeScreen());
+
+      case foodFridge:
+        return MaterialPageRoute(builder: (_) => const FridgeScreen());
 
       default:
         return MaterialPageRoute(builder: (_) => const SplashScreen());

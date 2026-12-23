@@ -10,6 +10,7 @@ import '../../user/screens/account_settings_screen.dart';
 import '../../user/screens/user_home_screen.dart';
 import '../../user/screens/user_profile_screen.dart';
 import '../data/food_catalog.dart';
+import 'fridge_screen.dart';
 
 class FoodHomeScreen extends StatelessWidget {
   const FoodHomeScreen({super.key});
@@ -216,6 +217,13 @@ class FoodHomeScreen extends StatelessWidget {
                       subtitle: 'aliments',
                       valueColor: AppColors.primary,
                       icon: Icons.kitchen_rounded,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const FridgeScreen(),
+                          ),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(width: 10),

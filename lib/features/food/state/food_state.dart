@@ -33,6 +33,9 @@ class FoodState extends ChangeNotifier {
         _notifications = notifications;
 
   List<FridgeItem> get fridgeItems => List.unmodifiable(_fridgeItems);
+  List<FridgeItem> get availableItems => FoodCatalog.fridgeCatalog
+      .where((item) => !_fridgeItems.any((e) => e == item))
+      .toList();
   List<MealLogEntry> get loggedMeals => List.unmodifiable(_loggedMeals);
   List<Meal> get suggestions => FoodCatalog.suggestMeals(_fridgeItems);
   int get dailyGoal => _dailyGoal;
@@ -47,6 +50,9 @@ class FoodState extends ChangeNotifier {
   int get netCalories => caloriesIn - caloriesBurned;
   int get remainingCalories => _dailyGoal - netCalories;
 
+  bool isSelected(String name) =>
+      _fridgeItems.any((e) => e.name.toLowerCase() == name.toLowerCase());
+
   void toggleFridgeItem(FridgeItem item) {
     final existing = _fridgeItems.any((e) => e == item);
     if (existing) {
@@ -54,6 +60,12 @@ class FoodState extends ChangeNotifier {
     } else {
       _fridgeItems.add(item);
     }
+    notifyListeners();
+  }
+
+  void addFridgeItem(FridgeItem item) {
+    if (isSelected(item.name)) return;
+    _fridgeItems.add(item);
     notifyListeners();
   }
 

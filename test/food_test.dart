@@ -5,6 +5,7 @@ import 'package:stepquest/features/food/data/food_catalog.dart';
 import 'package:stepquest/features/food/models/fridge_item.dart';
 import 'package:stepquest/features/food/models/meal.dart';
 import 'package:stepquest/features/food/screens/food_home_screen.dart';
+import 'package:stepquest/features/food/screens/fridge_screen.dart';
 import 'package:stepquest/features/food/state/food_state.dart';
 import 'package:stepquest/services/mock_biometric_service.dart';
 import 'package:stepquest/state/app_settings_state.dart';
@@ -37,9 +38,17 @@ void main() {
       expect(restored.steps, meal.steps);
     });
 
+    test('Catalog includes generic foods like apple and avocado', () {
+      final names = FoodCatalog.fridgeCatalog.map((i) => i.name).toList();
+      expect(names, contains('Pomme'));
+      expect(names, contains('Avocat'));
+      expect(FoodCatalog.fridgeCatalog.length, greaterThanOrEqualTo(20));
+    });
+
     test('Catalog suggests only meals whose ingredients are in the fridge', () {
       final all = FoodCatalog.suggestMeals(FoodCatalog.sampleFridge);
-      expect(all.length, FoodCatalog.meals.length);
+      expect(all.map((m) => m.name), contains('Omelette aux épinards'));
+      expect(all.map((m) => m.name), isNot(contains('Tartine avocat et œuf')));
 
       final partial = FoodCatalog.suggestMeals(const [
         FridgeItem(name: 'Banane', calories: 105),
@@ -53,7 +62,7 @@ void main() {
         FridgeItem(name: 'banane', calories: 105),
         FridgeItem(name: 'YAOURT', calories: 100),
       ]);
-      expect(partial.length, 1);
+      expect(partial.map((m) => m.name), ['Bol banane et yaourt']);
     });
 
     test('Reward scales with meal calories', () {
@@ -78,11 +87,23 @@ void main() {
   group('FoodState & RPG rewards', () {
     test('Toggling a fridge item updates suggestions', () {
       final state = FoodState();
-      expect(state.suggestions.length, FoodCatalog.meals.length);
+      final initial = state.suggestions.length;
+      expect(state.isSelected('Banane'), true);
       state.toggleFridgeItem(const FridgeItem(name: 'Banane', calories: 105));
-      expect(state.suggestions.length, 3);
+      expect(state.isSelected('Banane'), false);
+      expect(state.suggestions.length, initial - 1);
       state.toggleFridgeItem(const FridgeItem(name: 'Banane', calories: 105));
-      expect(state.suggestions.length, FoodCatalog.meals.length);
+      expect(state.suggestions.length, initial);
+    });
+
+    test('Available items exclude selected ones and custom items can be added', () {
+      final state = FoodState();
+      expect(state.availableItems.map((i) => i.name), contains('Pomme'));
+      expect(state.availableItems.map((i) => i.name), isNot(contains('Banane')));
+
+      state.addFridgeItem(const FridgeItem(name: 'Avocat', calories: 160));
+      expect(state.isSelected('Avocat'), true);
+      expect(state.availableItems.map((i) => i.name), isNot(contains('Avocat')));
     });
 
     test('Logging a meal awards Coins, XP, calories and a notification', () {
@@ -149,6 +170,44 @@ void main() {
       expect(find.text('2000 kcal'), findsOneWidget);
       expect(find.text('Alimentation'), findsOneWidget);
       expect(find.text('7'), findsWidgets);
+    });
+
+    testWidgets('FoodHomeScreen opens FridgeScreen when tapping Mon frigo',
+        (tester) async {
+      await tester.pumpWidget(createTestApp(const FoodHomeScreen()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mon frigo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mon frigo'), findsWidgets);
+      expect(find.text('Dans mon frigo'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Ajouter au frigo'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Ajouter au frigo'), findsOneWidget);
+    });
+
+    testWidgets('FridgeScreen toggles items and filters by search',
+        (tester) async {
+      await tester.pumpWidget(createTestApp(const FridgeScreen()));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Pomme'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Pomme'));
+      await tester.pumpAndSettle();
+      expect(find.text('7 aliments'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'avocat');
+      await tester.pumpAndSettle();
+      expect(find.text('Avocat'), findsOneWidget);
+      expect(find.text('Banane'), findsNothing);
     });
   });
 }
