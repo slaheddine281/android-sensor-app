@@ -202,7 +202,7 @@ void main() {
       );
       await tester.tap(find.text('Pomme'));
       await tester.pumpAndSettle();
-      expect(find.text('7 aliments'), findsNothing);
+      expect(find.textContaining('8 aliments'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'avocat');
       await tester.pumpAndSettle();
