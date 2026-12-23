@@ -69,6 +69,22 @@ class FoodState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setFridgeItemQuantity(FridgeItem item, int quantity) {
+    if (quantity < 1) return;
+    _fridgeItems = _fridgeItems
+        .map((e) => e == item ? e.copyWith(quantity: quantity) : e)
+        .toList();
+    notifyListeners();
+  }
+
+  void setFridgeItemSizePercent(FridgeItem item, int sizePercent) {
+    final clamped = sizePercent.clamp(10, 300);
+    _fridgeItems = _fridgeItems
+        .map((e) => e == item ? e.copyWith(sizePercent: clamped) : e)
+        .toList();
+    notifyListeners();
+  }
+
   void setDailyGoal(int goal) {
     if (goal < 500) return;
     _dailyGoal = goal;

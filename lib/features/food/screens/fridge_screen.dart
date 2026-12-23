@@ -48,7 +48,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
         setState(() {
           _onlineResults = results;
           if (results.isEmpty) {
-            _onlineError = 'Aucun résultat en ligne pour « $term ».';
+            _onlineError = 'Aucun rÃƒÂ©sultat en ligne pour Ã‚Â« $term Ã‚Â».';
           }
         });
       }
@@ -57,7 +57,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
         setState(() {
           _onlineResults = [];
           _onlineError =
-              'Recherche en ligne indisponible — le catalogue local reste utilisable.';
+              'Recherche en ligne indisponible Ã¢â‚¬â€ le catalogue local reste utilisable.';
         });
       }
     } finally {
@@ -186,7 +186,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
           IconButton(
             onPressed: _showAddCustomItemDialog,
             icon: const Icon(Icons.add_rounded),
-            tooltip: 'Ajouter un aliment personnalisé',
+            tooltip: 'Ajouter un aliment personnalisÃƒÂ©',
           ),
         ],
       ),
@@ -228,7 +228,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${food.fridgeItems.length} aliments · ${food.suggestions.length} repas possibles',
+                      '${food.fridgeItems.length} aliments Ã‚Â· ${food.suggestions.length} repas possibles',
                       style: TextStyle(fontSize: 13, color: textSecondary),
                     ),
                   ),
@@ -261,7 +261,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 children: [
                   if (_onlineResults.isNotEmpty) ...[
                     Text(
-                      'Résultats Open Food Facts',
+                      'RÃƒÂ©sultats Open Food Facts',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -306,9 +306,9 @@ class _FridgeScreenState extends State<FridgeScreen> {
                   const SizedBox(height: 8),
                   if (available.isEmpty)
                     const EmptyState(
-                      title: 'Aucun aliment à ajouter',
+                      title: 'Aucun aliment ÃƒÂ  ajouter',
                       description:
-                          'Essayez une autre recherche ou ajoutez un aliment personnalisé.',
+                          'Essayez une autre recherche ou ajoutez un aliment personnalisÃƒÂ©.',
                       icon: Icons.search_off_rounded,
                     )
                   else
@@ -337,12 +337,11 @@ class _FridgeScreenState extends State<FridgeScreen> {
     final textSecondary =
         isDark ? const Color(0xFF94A3B8) : AppColors.textSecondary;
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       onTap: () => context.food.toggleFridgeItem(item),
-      borderColor: checked
-          ? AppColors.secondary.withValues(alpha: 0.5)
-          : null,
+      borderColor: checked ? AppColors.secondary.withValues(alpha: 0.4) : null,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Checkbox(
             value: checked,
@@ -354,6 +353,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const SizedBox(height: 10),
                 Text(
                   item.name,
                   style: TextStyle(
@@ -363,20 +363,96 @@ class _FridgeScreenState extends State<FridgeScreen> {
                   ),
                 ),
                 Text(
-                  '${item.calories} kcal · qté ${item.quantity}',
+                  '${item.calories} kcal/portion Â· ${item.totalCalories} kcal total',
                   style: TextStyle(fontSize: 12, color: textSecondary),
                 ),
+                if (checked)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _qtyChip(isDark, Icons.remove, () {
+                          if (item.quantity > 1) {
+                            context.food
+                                .setFridgeItemQuantity(item, item.quantity - 1);
+                          }
+                        }),
+                        Text(
+                          'QtÃ© ${item.quantity}',
+                          style: TextStyle(fontSize: 12, color: textPrimary, fontWeight: FontWeight.w600),
+                        ),
+                        _qtyChip(isDark, Icons.add, () {
+                          context.food
+                              .setFridgeItemQuantity(item, item.quantity + 1);
+                        }),
+                        const SizedBox(width: 4),
+                        _sizeChip(item, isDark, 75),
+                        _sizeChip(item, isDark, 100),
+                        _sizeChip(item, isDark, 125),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
           if (checked)
-            const Icon(Icons.check_circle_rounded,
-                color: AppColors.secondary, size: 20),
+            const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: Icon(Icons.check_circle_rounded,
+                  color: AppColors.secondary, size: 20),
+            ),
         ],
       ),
     );
   }
 
+  Widget _qtyChip(bool isDark, IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: 28,
+        height: 28,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF334155) : AppColors.backgroundLight,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(icon, size: 16),
+      ),
+    );
+  }
+
+  Widget _sizeChip(FridgeItem item, bool isDark, int pct) {
+    final selected = item.sizePercent == pct;
+    final label = pct == 100 ? 'Normal' : '$pct%';
+    return InkWell(
+      onTap: () => context.food.setFridgeItemSizePercent(item, pct),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.primary
+              : (isDark ? const Color(0xFF334155) : AppColors.backgroundLight),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: selected
+                ? Colors.white
+                : (isDark ? Colors.white : AppColors.textPrimary),
+          ),
+        ),
+      ),
+    );
+  }
   Widget _buildOnlineItemCard(FridgeItem item, bool isDark) {
     final textPrimary = isDark ? Colors.white : AppColors.textPrimary;
     final textSecondary =
