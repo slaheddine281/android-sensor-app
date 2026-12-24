@@ -53,6 +53,7 @@ class SessionOutcome {
   final int? difficultyChangedTo;
   final bool dailyMixBonusAwarded;
   final int dailyMixBonusXp;
+  final int coinsEarned;
 
   const SessionOutcome({
     required this.session,
@@ -65,6 +66,7 @@ class SessionOutcome {
     this.difficultyChangedTo,
     this.dailyMixBonusAwarded = false,
     this.dailyMixBonusXp = 0,
+    this.coinsEarned = 0,
   });
 }
 

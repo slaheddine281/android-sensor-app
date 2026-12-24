@@ -1,4 +1,9 @@
 import 'package:flutter/foundation.dart';
+import '../../../models/user_notification.dart';
+import '../../../state/auth_state.dart';
+import '../../../state/notification_state.dart';
+import '../../../state/user_state.dart';
+import '../../../state/wallet_state.dart';
 import '../gamification/exercises_repository.dart';
 import '../gamification/gamification_engine.dart';
 import '../models/exercise_badge.dart';
@@ -13,6 +18,10 @@ import '../sensors/android_sensor_source.dart';
 class ExercisesState extends ChangeNotifier {
   final ExercisesRepository _repository;
   final AccelerometerSource sensorSource;
+  final WalletState? _wallet;
+  final AuthState? _auth;
+  final UserState? _users;
+  final NotificationState? _notifications;
 
   String? _activeUserId;
   ExerciseProgress? _progress;
@@ -23,10 +32,15 @@ class ExercisesState extends ChangeNotifier {
   bool _isLoading = false;
   bool _isSyncing = false;
   int _pendingSyncCount = 0;
+  bool _disposed = false;
 
   ExercisesState({
     ExercisesRepository? repository,
     AccelerometerSource? sensorSource,
+    this._wallet,
+    this._auth,
+    this._users,
+    this._notifications,
   })  : _repository = repository ?? ExercisesRepository(),
         sensorSource = sensorSource ?? AndroidSensorSource();
 
@@ -130,7 +144,7 @@ class ExercisesState extends ChangeNotifier {
       _progress = synced;
     }
     _isSyncing = false;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> setSoundEnabled(bool enabled) async {
@@ -319,6 +333,40 @@ class ExercisesState extends ChangeNotifier {
     final newStats = updatedProgress.statsFor(type);
     final diffChanged = newStats.currentDifficulty != prevStats.currentDifficulty;
 
+    final totalXp = xpEarned +
+        (dailyMixBonusAwarded ? GamificationEngine.dailyMixBonusXp : 0);
+    final coinsEarned = isValid
+        ? (xpEarned ~/ 10).clamp(2, 25).toInt() +
+            (dailyMixBonusAwarded ? 10 : 0) +
+            newBadges.length * 5
+        : 0;
+
+    _wallet?.addCoins(coinsEarned);
+
+    final auth = _auth;
+    final users = _users;
+    final currentUser = auth?.currentUser;
+    final levelFromXp = 1 + (updatedProgress.totalXp ~/ 500);
+    if (auth != null &&
+        users != null &&
+        currentUser != null &&
+        levelFromXp > currentUser.level) {
+      auth.updateCurrentProfile(
+        updatedUser: currentUser.copyWith(level: levelFromXp),
+        userState: users,
+        notificationState: _notifications ?? NotificationState(),
+      );
+    }
+
+    if (coinsEarned > 0) {
+      _notifications?.addNotification(
+        title: 'Exercice terminé : ${type.title}',
+        message: '+$coinsEarned Coins et +$totalXp XP gagnés.',
+        type: NotificationType.marketplaceReward,
+        relatedUserId: userId,
+      );
+    }
+
     notifyListeners();
 
     _runBackgroundSync(userId, floorLevel: updatedProgress.level);
@@ -335,6 +383,13 @@ class ExercisesState extends ChangeNotifier {
       dailyMixBonusAwarded: dailyMixBonusAwarded,
       dailyMixBonusXp:
           dailyMixBonusAwarded ? GamificationEngine.dailyMixBonusXp : 0,
+      coinsEarned: coinsEarned,
     );
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

@@ -148,6 +148,16 @@ class ExerciseResultsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
+              if (outcome.coinsEarned > 0) ...[
+                MetricCard(
+                  label: 'Coins gagnés',
+                  value: '+${outcome.coinsEarned}',
+                  valueColor: AppColors.secondary,
+                  icon: Icons.monetization_on_outlined,
+                ),
+                const SizedBox(height: 12),
+              ],
+
               if (outcome.dailyMixBonusAwarded) ...[
                 const SizedBox(height: 10),
                 AppCard(

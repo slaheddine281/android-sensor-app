@@ -52,7 +52,12 @@ class _StepQuestAppState extends State<StepQuestApp> {
     );
     _foodState.load();
     _foodState.startStepTracking();
-    _exercisesState = ExercisesState();
+    _exercisesState = ExercisesState(
+      wallet: _walletState,
+      auth: _authState,
+      users: _userState,
+      notifications: _notificationState,
+    );
     _authState.addListener(_syncExercisesUser);
     _syncExercisesUser();
   }

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stepquest/core/navigation/app_router.dart';
 import 'package:stepquest/core/theme/app_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stepquest/features/exercises/exercises_scope.dart';
+import 'package:stepquest/features/exercises/models/exercise_type.dart';
 import 'package:stepquest/features/exercises/state/exercises_state.dart';
 import 'package:stepquest/features/food/screens/food_home_screen.dart';
 import 'package:stepquest/features/food/state/food_state.dart';
@@ -83,6 +85,40 @@ void main() {
     expect(find.byType(AppBottomNavigation), findsOneWidget);
   });
 
+  test('valid exercise session awards Coins to WalletState', () async {
+    SharedPreferences.setMockInitialValues({});
+    final wallet = WalletState(initialBalance: 0);
+    final notifications = NotificationState();
+    final state = ExercisesState(
+      wallet: wallet,
+      auth: AuthState(),
+      users: UserState(),
+      notifications: notifications,
+    );
+    addTearDown(state.dispose);
+
+    final outcome = await state.recordSession(
+      userId: 'user-1',
+      type: ExerciseType.implemented.first,
+      difficulty: 1,
+      startedAt: DateTime.now(),
+      durationMs: 60000,
+      expectedDurationMs: 60000,
+      score: 120,
+      targetScore: 100,
+      primaryMetric: 12,
+      flaggedCheatCount: 0,
+      cheatDurationMs: 0,
+      checkpoints: const [],
+      currentUserLevel: 1,
+    );
+
+    expect(outcome.session.isValid, isTrue);
+    expect(outcome.coinsEarned, greaterThan(0));
+    expect(wallet.balance, outcome.coinsEarned);
+    expect(notifications.notifications, isNotEmpty);
+  });
+
   testWidgets('Exercices bottom nav opens ExercisesHubScreen', (tester) async {
     await tester.pumpWidget(createTestApp(const FoodHomeScreen()));
     await tester.pumpAndSettle();
@@ -93,6 +129,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Exercices'), findsWidgets);
-    expect(find.textContaining('Chargement'), findsOneWidget);
+    expect(find.text('Daily Mix'), findsOneWidget);
+    expect(find.text('Squat Tower'), findsOneWidget);
   });
 }
