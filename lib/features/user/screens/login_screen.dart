@@ -487,6 +487,18 @@ class _LoginScreenState extends State<LoginScreen> {
                               fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                         onPressed: () {
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Accès réservé aux administrateurs autorisés.',
+                                ),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                        },
+                        onLongPress: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => const AdminLoginScreen(),
