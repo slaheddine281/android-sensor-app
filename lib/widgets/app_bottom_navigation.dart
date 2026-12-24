@@ -50,11 +50,6 @@ class AppBottomNavigation extends StatelessWidget {
           label: 'Profil',
         ),
         BottomNavItem(
-          icon: Icons.settings_outlined,
-          activeIcon: Icons.settings_rounded,
-          label: 'Paramètres',
-        ),
-        BottomNavItem(
           icon: Icons.restaurant_menu_outlined,
           activeIcon: Icons.restaurant_menu_rounded,
           label: 'Alimentation',
@@ -113,31 +108,35 @@ class AppBottomNavigation extends StatelessWidget {
               final item = items[index];
               final isSelected = currentIndex == index;
 
-              return InkWell(
-                onTap: () => onTap(index),
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isSelected ? item.activeIcon : item.icon,
-                        size: 24,
-                        color: isSelected ? activeColor : inactiveColor,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        item.label,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w500,
+              return Expanded(
+                child: InkWell(
+                  onTap: () => onTap(index),
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isSelected ? item.activeIcon : item.icon,
+                          size: 24,
                           color: isSelected ? activeColor : inactiveColor,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w500,
+                            color: isSelected ? activeColor : inactiveColor,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );

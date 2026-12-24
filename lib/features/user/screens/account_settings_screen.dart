@@ -22,10 +22,9 @@ class AccountSettingsScreen extends StatefulWidget {
 }
 
 class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
-  final int _navIndex = 4;
+  final int _navIndex = 3;
 
   void _onBottomNavTapped(int index) {
-    if (index == _navIndex) return;
     Widget? target;
     if (index == 0) {
       target = const UserHomeScreen();
@@ -36,8 +35,6 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     } else if (index == 3) {
       target = const UserProfileScreen();
     } else if (index == 4) {
-      target = const AccountSettingsScreen();
-    } else if (index == 5) {
       target = const FoodHomeScreen();
     }
     if (target != null) {

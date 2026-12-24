@@ -10,7 +10,6 @@ import '../../food/screens/food_home_screen.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/loading_view.dart';
 import '../../../widgets/metric_card.dart';
-import '../../user/screens/account_settings_screen.dart';
 import '../../user/screens/user_home_screen.dart';
 import '../../user/screens/user_profile_screen.dart';
 import '../exercises_scope.dart';
@@ -64,8 +63,6 @@ class _ExercisesHubScreenState extends State<ExercisesHubScreen> {
     } else if (index == 3) {
       target = const UserProfileScreen();
     } else if (index == 4) {
-      target = const AccountSettingsScreen();
-    } else if (index == 5) {
       target = const FoodHomeScreen();
     }
     if (target != null) {

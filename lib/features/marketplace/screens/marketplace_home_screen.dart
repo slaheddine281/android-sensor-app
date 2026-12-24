@@ -12,7 +12,6 @@ import '../../../widgets/coin_balance.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/product_card.dart';
 import '../../../widgets/user_avatar.dart';
-import '../../user/screens/account_settings_screen.dart';
 import '../../user/screens/user_home_screen.dart';
 import '../../user/screens/user_profile_screen.dart';
 import 'character_customization_screen.dart';
@@ -30,7 +29,7 @@ class MarketplaceHomeScreen extends StatefulWidget {
 }
 
 class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
-  final int _navIndex = 2; // 0: Accueil, 1: Exercices, 2: Boutique, 3: Profil, 4: Paramètres, 5: Alimentation
+  final int _navIndex = 2; // 0: Accueil, 1: Exercices, 2: Boutique, 3: Profil, 4: Alimentation
   final TextEditingController _searchController = TextEditingController();
   ProductCategory? _selectedCategory;
 
@@ -52,8 +51,6 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
     } else if (index == 3) {
       target = const UserProfileScreen();
     } else if (index == 4) {
-      target = const AccountSettingsScreen();
-    } else if (index == 5) {
       target = const FoodHomeScreen();
     }
     if (target != null) {

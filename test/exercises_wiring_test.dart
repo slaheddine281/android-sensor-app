@@ -50,11 +50,37 @@ void main() {
     );
   }
 
-  test('userNavItems exposes Exercices at index 1', () {
+  test('userNavItems keeps 5 accessible tabs with Exercices at index 1', () {
     final items = AppBottomNavigation.userNavItems;
-    expect(items.length, 6);
-    expect(items[1].label, 'Exercices');
-    expect(items[5].label, 'Alimentation');
+    expect(items.length, 5);
+    expect(items.map((e) => e.label).toList(), [
+      'Accueil',
+      'Exercices',
+      'Boutique',
+      'Profil',
+      'Alimentation',
+    ]);
+  });
+
+  testWidgets('bottom nav fits on a narrow screen', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      createTestApp(
+        Scaffold(
+          bottomNavigationBar: AppBottomNavigation(
+            currentIndex: 4,
+            onTap: (_) {},
+            items: AppBottomNavigation.userNavItems,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(AppBottomNavigation), findsOneWidget);
   });
 
   testWidgets('Exercices bottom nav opens ExercisesHubScreen', (tester) async {

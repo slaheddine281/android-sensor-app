@@ -7,7 +7,6 @@ import '../../../widgets/app_card.dart';
 import '../../../widgets/coin_balance.dart';
 import '../../../widgets/metric_card.dart';
 import '../../marketplace/screens/marketplace_home_screen.dart';
-import '../../user/screens/account_settings_screen.dart';
 import '../../user/screens/user_home_screen.dart';
 import '../../user/screens/user_profile_screen.dart';
 import '../data/food_catalog.dart';
@@ -29,8 +28,6 @@ class FoodHomeScreen extends StatelessWidget {
     } else if (index == 3) {
       target = const UserProfileScreen();
     } else if (index == 4) {
-      target = const AccountSettingsScreen();
-    } else if (index == 5) {
       target = const FoodHomeScreen();
     }
     if (target != null) {
@@ -284,7 +281,7 @@ class FoodHomeScreen extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: AppBottomNavigation(
-        currentIndex: 5,
+        currentIndex: 4,
         onTap: (index) => _onBottomNavTapped(context, index),
         items: AppBottomNavigation.userNavItems,
       ),

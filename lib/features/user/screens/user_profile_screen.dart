@@ -38,8 +38,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     } else if (index == 3) {
       target = const UserProfileScreen();
     } else if (index == 4) {
-      target = const AccountSettingsScreen();
-    } else if (index == 5) {
       target = const FoodHomeScreen();
     }
     if (target != null) {
