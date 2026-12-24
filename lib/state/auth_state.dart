@@ -273,22 +273,17 @@ class AuthState extends ChangeNotifier {
         return false;
       }
 
-      // 1. Recherche du compte existant localement ou dans Supabase
-      AppUser? user = userState.findByEmail(email);
-      user ??= await fetchProfileByEmail(email);
-
-      // Si Supabase est actif, tenter de synchroniser avec signInWithIdToken
       final sb = _supabase;
-      if (sb != null && googleUser.idToken != null) {
-        try {
-          await sb.auth.signInWithIdToken(
-            provider: OAuthProvider.google,
-            idToken: googleUser.idToken!,
-            accessToken: googleUser.accessToken,
-          );
-        } catch (e) {
-          debugPrint('Optionnel: Supabase signInWithIdToken: $e');
-        }
+      final authUser = sb?.auth.currentUser;
+      if (sb != null && authUser == null) {
+        throw StateError('La session Supabase Google est introuvable.');
+      }
+
+      AppUser? user;
+      if (authUser != null) {
+        user = await _fetchProfile(authUser.id);
+      } else {
+        user = userState.findByEmail(email) ?? await fetchProfileByEmail(email);
       }
 
       if (user != null) {
@@ -338,7 +333,7 @@ class AuthState extends ChangeNotifier {
             : email.split('@').first;
 
         final newUser = AppUser(
-          id: 'google_${DateTime.now().millisecondsSinceEpoch}',
+          id: authUser?.id ?? 'google_${DateTime.now().millisecondsSinceEpoch}',
           fullName: name,
           email: email,
           avatarUrl: googleUser.picture,

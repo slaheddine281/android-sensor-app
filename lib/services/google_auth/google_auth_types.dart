@@ -2,12 +2,8 @@
 class GoogleAuthConfig {
   GoogleAuthConfig._();
 
-  static const String clientId =
-      'REPLACE_WITH_GOOGLE_CLIENT_ID';
-  static const String clientSecret = 'REPLACE_WITH_GOOGLE_CLIENT_SECRET';
-  static const String redirectUri = 'http://127.0.0.1:8000/google/callback';
-  static const int port = 8000;
-  static const String callbackPath = '/google/callback';
+  static const String redirectUri =
+      'com.example.stepquest://login-callback/';
 }
 
 /// Informations récupérées après authentification Google réussie
