@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:stepquest/features/exercises/screens/exercises_hub_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_bottom_navigation.dart';
 import '../../../state/app_state_provider.dart';
@@ -22,18 +23,21 @@ class FoodHomeScreen extends StatelessWidget {
     if (index == 0) {
       target = const UserHomeScreen();
     } else if (index == 1) {
-      target = const MarketplaceHomeScreen();
+      target = const ExercisesHubScreen();
     } else if (index == 2) {
-      target = const UserProfileScreen();
+      target = const MarketplaceHomeScreen();
     } else if (index == 3) {
+      target = const UserProfileScreen();
+    } else if (index == 4) {
       target = const AccountSettingsScreen();
+    } else if (index == 5) {
+      target = const FoodHomeScreen();
     }
     if (target != null) {
       Navigator.of(context)
           .pushReplacement(MaterialPageRoute(builder: (_) => target!));
     }
   }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -82,19 +86,27 @@ class FoodHomeScreen extends StatelessWidget {
               const SizedBox(height: 20),
               AppCard(
                 padding: const EdgeInsets.all(18),
+                onTap: () => _showGoalDialog(context),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Objectif du jour',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: textPrimary,
-                          ),
+                        Row(
+                          children: [
+                            const Icon(Icons.tune_rounded,
+                                size: 16, color: AppColors.primary),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Objectif du jour',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
                         Text(
                           '${food.dailyGoal} kcal',
@@ -272,10 +284,53 @@ class FoodHomeScreen extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: AppBottomNavigation(
-        currentIndex: 4,
+        currentIndex: 5,
         onTap: (index) => _onBottomNavTapped(context, index),
         items: AppBottomNavigation.userNavItems,
       ),
     );
   }
+  void _showGoalDialog(BuildContext context) {
+    int selected = context.food.dailyGoal;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Objectif calorique'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('$selected kcal / jour',
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
+              Slider(
+                value: selected.toDouble(),
+                min: 1000,
+                max: 4000,
+                divisions: 60,
+                label: '$selected kcal',
+                onChanged: (value) =>
+                    setState(() => selected = value.round()),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () {
+                context.food.setDailyGoal(selected);
+                Navigator.of(dialogContext).pop();
+              },
+              child: const Text('Enregistrer'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
 }

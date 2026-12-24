@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/step_counter_service.dart';
@@ -69,12 +70,14 @@ class FoodState extends ChangeNotifier {
     } else {
       _fridgeItems.add(item);
     }
+    _persist();
     notifyListeners();
   }
 
   void addFridgeItem(FridgeItem item) {
     if (isSelected(item.name)) return;
     _fridgeItems.add(item);
+    _persist();
     notifyListeners();
   }
 
@@ -83,6 +86,7 @@ class FoodState extends ChangeNotifier {
     _fridgeItems = _fridgeItems
         .map((e) => e == item ? e.copyWith(quantity: quantity) : e)
         .toList();
+    _persist();
     notifyListeners();
   }
 
@@ -91,12 +95,14 @@ class FoodState extends ChangeNotifier {
     _fridgeItems = _fridgeItems
         .map((e) => e == item ? e.copyWith(sizePercent: clamped) : e)
         .toList();
+    _persist();
     notifyListeners();
   }
 
   void setDailyGoal(int goal) {
     if (goal < 500) return;
     _dailyGoal = goal;
+    _persist();
     notifyListeners();
   }
 
@@ -152,6 +158,52 @@ class FoodState extends ChangeNotifier {
     );
   }
 
+  static const String _kFridgeItems = 'food_fridge_items';
+  static const String _kLoggedMeals = 'food_logged_meals';
+  static const String _kDailyGoal = 'food_daily_goal';
+  static const String _kTotalXp = 'food_total_xp';
+
+  Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final fridgeRaw = prefs.getStringList(_kFridgeItems);
+      if (fridgeRaw != null && fridgeRaw.isNotEmpty) {
+        _fridgeItems = fridgeRaw
+            .map((s) => FridgeItem.fromMap(
+                Map<String, dynamic>.from(jsonDecode(s) as Map)))
+            .toList();
+      }
+      final mealsRaw = prefs.getStringList(_kLoggedMeals);
+      if (mealsRaw != null && mealsRaw.isNotEmpty) {
+        _loggedMeals
+          ..clear()
+          ..addAll(mealsRaw.map((s) => MealLogEntry.fromMap(
+              Map<String, dynamic>.from(jsonDecode(s) as Map))));
+      }
+      _dailyGoal = prefs.getInt(_kDailyGoal) ?? _dailyGoal;
+      _totalXp = prefs.getInt(_kTotalXp) ?? _totalXp;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  void _persist() {
+    unawaited(() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(
+          _kFridgeItems,
+          _fridgeItems.map((i) => jsonEncode(i.toMap())).toList(),
+        );
+        await prefs.setStringList(
+          _kLoggedMeals,
+          _loggedMeals.map((e) => jsonEncode(e.toMap())).toList(),
+        );
+        await prefs.setInt(_kDailyGoal, _dailyGoal);
+        await prefs.setInt(_kTotalXp, _totalXp);
+      } catch (_) {}
+    }());
+  }
+
   static const String _kStepBaseline = 'food_step_baseline';
   static const String _kStepBaselineDate = 'food_step_baseline_date';
 
@@ -192,6 +244,7 @@ class FoodState extends ChangeNotifier {
       relatedUserId: user?.id,
     );
 
+    _persist();
     notifyListeners();
     return reward;
   }

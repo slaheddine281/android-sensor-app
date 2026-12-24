@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:stepquest/features/exercises/screens/exercises_hub_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../state/app_state_provider.dart';
 import '../../../widgets/app_app_bar.dart';
@@ -21,29 +22,29 @@ class AccountSettingsScreen extends StatefulWidget {
 }
 
 class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
-  final int _navIndex = 3;
+  final int _navIndex = 4;
 
   void _onBottomNavTapped(int index) {
     if (index == _navIndex) return;
+    Widget? target;
     if (index == 0) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const UserHomeScreen()),
-      );
+      target = const UserHomeScreen();
     } else if (index == 1) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MarketplaceHomeScreen()),
-      );
+      target = const ExercisesHubScreen();
     } else if (index == 2) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const UserProfileScreen()),
-      );
+      target = const MarketplaceHomeScreen();
+    } else if (index == 3) {
+      target = const UserProfileScreen();
     } else if (index == 4) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const FoodHomeScreen()),
-      );
+      target = const AccountSettingsScreen();
+    } else if (index == 5) {
+      target = const FoodHomeScreen();
+    }
+    if (target != null) {
+      Navigator.of(context)
+          .pushReplacement(MaterialPageRoute(builder: (_) => target!));
     }
   }
-
   void _showChangePasswordDialog() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final oldPasswordController = TextEditingController();

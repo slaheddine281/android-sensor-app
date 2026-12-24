@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:stepquest/features/exercises/screens/exercises_hub_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../state/app_state_provider.dart';
 import '../../../widgets/app_bottom_navigation.dart';
@@ -25,25 +26,25 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
 
   void _onBottomNavTapped(int index) {
     if (index == _navIndex) return;
-    if (index == 1) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MarketplaceHomeScreen()),
-      );
+    Widget? target;
+    if (index == 0) {
+      target = const UserHomeScreen();
+    } else if (index == 1) {
+      target = const ExercisesHubScreen();
     } else if (index == 2) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const UserProfileScreen()),
-      );
+      target = const MarketplaceHomeScreen();
     } else if (index == 3) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
-      );
+      target = const UserProfileScreen();
     } else if (index == 4) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const FoodHomeScreen()),
-      );
+      target = const AccountSettingsScreen();
+    } else if (index == 5) {
+      target = const FoodHomeScreen();
+    }
+    if (target != null) {
+      Navigator.of(context)
+          .pushReplacement(MaterialPageRoute(builder: (_) => target!));
     }
   }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;

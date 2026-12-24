@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'core/navigation/app_router.dart';
 import 'features/food/state/food_state.dart';
+import 'features/exercises/exercises_scope.dart';
+import 'features/exercises/state/exercises_state.dart';
 import 'core/theme/app_theme.dart';
 import 'services/mock_biometric_service.dart';
 import 'state/app_settings_state.dart';
@@ -29,6 +31,7 @@ class _StepQuestAppState extends State<StepQuestApp> {
   late final WalletState _walletState;
   late final InventoryState _inventoryState;
   late final FoodState _foodState;
+  late final ExercisesState _exercisesState;
 
   @override
   void initState() {
@@ -47,11 +50,24 @@ class _StepQuestAppState extends State<StepQuestApp> {
       users: _userState,
       notifications: _notificationState,
     );
+    _foodState.load();
     _foodState.startStepTracking();
+    _exercisesState = ExercisesState();
+    _authState.addListener(_syncExercisesUser);
+    _syncExercisesUser();
+  }
+
+  void _syncExercisesUser() {
+    final user = _authState.currentUser;
+    if (user != null) {
+      _exercisesState.ensureLoadedForUser(user.id, floorLevel: user.level);
+    }
   }
 
   @override
   void dispose() {
+    _authState.removeListener(_syncExercisesUser);
+    _exercisesState.dispose();
     _authState.dispose();
     _userState.dispose();
     _notificationState.dispose();
@@ -75,8 +91,10 @@ class _StepQuestAppState extends State<StepQuestApp> {
       walletState: _walletState,
       inventoryState: _inventoryState,
       foodState: _foodState,
-      child: ListenableBuilder(
-        listenable: Listenable.merge([
+      child: ExercisesScope(
+        exercisesState: _exercisesState,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([
           _authState,
           _userState,
           _notificationState,
@@ -85,6 +103,7 @@ class _StepQuestAppState extends State<StepQuestApp> {
           _walletState,
           _inventoryState,
           _foodState,
+          _exercisesState,
         ]),
         builder: (context, _) {
           return MaterialApp(
@@ -98,6 +117,7 @@ class _StepQuestAppState extends State<StepQuestApp> {
                 AppRoutes.onGenerateRoute(settings, _authState),
           );
         },
+      ),
       ),
     );
   }

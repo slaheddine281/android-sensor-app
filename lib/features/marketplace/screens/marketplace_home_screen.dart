@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:stepquest/features/exercises/screens/exercises_hub_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/marketplace_product.dart';
 import '../../../models/product_category.dart';
@@ -29,7 +30,7 @@ class MarketplaceHomeScreen extends StatefulWidget {
 }
 
 class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
-  final int _navIndex = 1; // 0: Accueil, 1: Boutique, 2: Profil, 3: Paramètres
+  final int _navIndex = 2; // 0: Accueil, 1: Exercices, 2: Boutique, 3: Profil, 4: Paramètres, 5: Alimentation
   final TextEditingController _searchController = TextEditingController();
   ProductCategory? _selectedCategory;
 
@@ -41,25 +42,25 @@ class _MarketplaceHomeScreenState extends State<MarketplaceHomeScreen> {
 
   void _onBottomNavTapped(int index) {
     if (index == _navIndex) return;
+    Widget? target;
     if (index == 0) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const UserHomeScreen()),
-      );
+      target = const UserHomeScreen();
+    } else if (index == 1) {
+      target = const ExercisesHubScreen();
     } else if (index == 2) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const UserProfileScreen()),
-      );
+      target = const MarketplaceHomeScreen();
     } else if (index == 3) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
-      );
+      target = const UserProfileScreen();
     } else if (index == 4) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const FoodHomeScreen()),
-      );
+      target = const AccountSettingsScreen();
+    } else if (index == 5) {
+      target = const FoodHomeScreen();
+    }
+    if (target != null) {
+      Navigator.of(context)
+          .pushReplacement(MaterialPageRoute(builder: (_) => target!));
     }
   }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;

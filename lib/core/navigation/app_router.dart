@@ -6,6 +6,14 @@ import '../../features/food/screens/suggestions_screen.dart';
 import '../../features/food/screens/meal_detail_screen.dart';
 import '../../features/food/screens/meal_log_screen.dart';
 import '../../features/food/models/meal.dart';
+import '../../features/exercises/screens/exercises_hub_screen.dart';
+import '../../features/exercises/screens/badges_history_screen.dart';
+import '../../features/exercises/screens/exercise_brief_screen.dart';
+import '../../features/exercises/screens/exercise_play_screen.dart';
+import '../../features/exercises/screens/exercise_results_screen.dart';
+import '../../features/exercises/models/exercise_type.dart';
+import '../../features/exercises/gamification/gamification_engine.dart';
+import '../../features/exercises/models/ghost_run.dart';
 import '../../features/admin/screens/admin_login_screen.dart';
 import '../../features/admin/screens/edit_user_admin_screen.dart';
 import '../../features/admin/screens/user_details_screen.dart';
@@ -76,6 +84,13 @@ class AppRoutes {
   static const String foodSuggestions = '/food/suggestions';
   static const String foodMealDetail = '/food/meal-detail';
   static const String foodMealLog = '/food/log';
+
+  // Exercises routes
+  static const String exercisesHub = '/exercises';
+  static const String exercisesBadges = '/exercises/badges';
+  static const String exerciseBrief = '/exercises/brief';
+  static const String exercisePlay = '/exercises/play';
+  static const String exerciseResults = '/exercises/results';
 
   static Route<dynamic> onGenerateRoute(
     RouteSettings settings,
@@ -224,6 +239,43 @@ class AppRoutes {
 
       case foodMealLog:
         return MaterialPageRoute(builder: (_) => const MealLogScreen());
+
+      case exercisesHub:
+        return MaterialPageRoute(builder: (_) => const ExercisesHubScreen());
+
+      case exercisesBadges:
+        return MaterialPageRoute(builder: (_) => const BadgesHistoryScreen());
+
+      case exerciseBrief:
+        final type = (settings.arguments as ExerciseType?) ??
+            ExerciseType.implemented.first;
+        return MaterialPageRoute(builder: (_) => ExerciseBriefScreen(type: type));
+
+      case exercisePlay:
+        final args = settings.arguments as Map<String, dynamic>?;
+        final type = args?['type'] as ExerciseType? ??
+            ExerciseType.implemented.first;
+        final difficulty = (args?['difficulty'] as num?)?.toInt() ?? 1;
+        return MaterialPageRoute(
+          builder: (_) => ExercisePlayScreen(
+            type: type,
+            difficulty: difficulty,
+          ),
+        );
+
+      case exerciseResults:
+        final args = settings.arguments as Map<String, dynamic>?;
+        final outcome = args?['outcome'] as SessionOutcome?;
+        if (outcome == null) {
+          return MaterialPageRoute(builder: (_) => const ExercisesHubScreen());
+        }
+        return MaterialPageRoute(
+          builder: (_) => ExerciseResultsScreen(
+            outcome: outcome,
+            targetScore: (args?['targetScore'] as num?)?.toInt() ?? 0,
+            ghost: args?['ghost'] as GhostRun?,
+          ),
+        );
 
       default:
         return MaterialPageRoute(builder: (_) => const SplashScreen());

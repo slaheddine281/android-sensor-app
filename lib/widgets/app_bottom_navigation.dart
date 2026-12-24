@@ -35,6 +35,11 @@ class AppBottomNavigation extends StatelessWidget {
           label: 'Accueil',
         ),
         BottomNavItem(
+          icon: Icons.fitness_center_outlined,
+          activeIcon: Icons.fitness_center_rounded,
+          label: 'Exercices',
+        ),
+        BottomNavItem(
           icon: Icons.storefront_outlined,
           activeIcon: Icons.storefront_rounded,
           label: 'Boutique',

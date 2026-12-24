@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:stepquest/features/exercises/screens/exercises_hub_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../state/app_state_provider.dart';
@@ -23,31 +24,29 @@ class UserProfileScreen extends StatefulWidget {
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
-  final int _navIndex = 2;
+  final int _navIndex = 3;
 
   void _onBottomNavTapped(int index) {
     if (index == _navIndex) return;
+    Widget? target;
     if (index == 0) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const UserHomeScreen()),
-      );
+      target = const UserHomeScreen();
     } else if (index == 1) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MarketplaceHomeScreen()),
-      );
+      target = const ExercisesHubScreen();
+    } else if (index == 2) {
+      target = const MarketplaceHomeScreen();
     } else if (index == 3) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
-      );
+      target = const UserProfileScreen();
     } else if (index == 4) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => const FoodHomeScreen(),
-        ),
-      );
+      target = const AccountSettingsScreen();
+    } else if (index == 5) {
+      target = const FoodHomeScreen();
+    }
+    if (target != null) {
+      Navigator.of(context)
+          .pushReplacement(MaterialPageRoute(builder: (_) => target!));
     }
   }
-
   void _handleSignOut() {
     context.auth.signOut();
     ScaffoldMessenger.of(context).showSnackBar(

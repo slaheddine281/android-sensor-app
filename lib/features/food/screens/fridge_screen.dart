@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:stepquest/features/exercises/screens/exercises_hub_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../state/app_state_provider.dart';
 import '../../../widgets/app_app_bar.dart';
@@ -6,6 +7,7 @@ import '../../../widgets/app_bottom_navigation.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/empty_state.dart';
 import '../../marketplace/screens/marketplace_home_screen.dart';
+import 'food_home_screen.dart';
 import '../../user/screens/account_settings_screen.dart';
 import '../../user/screens/user_home_screen.dart';
 import '../../user/screens/user_profile_screen.dart';
@@ -72,18 +74,21 @@ class _FridgeScreenState extends State<FridgeScreen> {
     if (index == 0) {
       target = const UserHomeScreen();
     } else if (index == 1) {
-      target = const MarketplaceHomeScreen();
+      target = const ExercisesHubScreen();
     } else if (index == 2) {
-      target = const UserProfileScreen();
+      target = const MarketplaceHomeScreen();
     } else if (index == 3) {
+      target = const UserProfileScreen();
+    } else if (index == 4) {
       target = const AccountSettingsScreen();
+    } else if (index == 5) {
+      target = const FoodHomeScreen();
     }
     if (target != null) {
       Navigator.of(context)
           .pushReplacement(MaterialPageRoute(builder: (_) => target!));
     }
   }
-
   Future<void> _showAddCustomItemDialog() async {
     final nameController = TextEditingController();
     final caloriesController = TextEditingController();
@@ -325,7 +330,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
         ),
       ),
       bottomNavigationBar: AppBottomNavigation(
-        currentIndex: 4,
+        currentIndex: 5,
         onTap: _onBottomNavTapped,
         items: AppBottomNavigation.userNavItems,
       ),
@@ -402,6 +407,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                         _sizeChip(item, isDark, 75),
                         _sizeChip(item, isDark, 100),
                         _sizeChip(item, isDark, 125),
+                        _sizeChip(item, isDark, 0),
                       ],
                     ),
                   ),
@@ -437,10 +443,18 @@ class _FridgeScreenState extends State<FridgeScreen> {
   }
 
   Widget _sizeChip(FridgeItem item, bool isDark, int pct) {
-    final selected = item.sizePercent == pct;
-    final label = pct == 100 ? 'Normal' : '$pct%';
+    final selected = pct == 0
+        ? !(item.sizePercent == 75 ||
+            item.sizePercent == 100 ||
+            item.sizePercent == 125)
+        : item.sizePercent == pct;
+    final label = pct == 0
+        ? 'Perso'
+        : (pct == 100 ? 'Normal' : '$pct%');
     return InkWell(
-      onTap: () => context.food.setFridgeItemSizePercent(item, pct),
+      onTap: pct == 0
+          ? () => _showCustomSizeDialog(context, item)
+          : () => context.food.setFridgeItemSizePercent(item, pct),
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -500,4 +514,50 @@ class _FridgeScreenState extends State<FridgeScreen> {
       ),
     );
   }
+  void _showCustomSizeDialog(BuildContext context, FridgeItem item) {
+    int selected = item.sizePercent;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text('Taille : ${item.name}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('$selected % de la portion moyenne',
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w700)),
+              Text('${item.calories} kcal/portion ? '
+                  '${(item.calories * item.quantity * selected / 100).round()} kcal total',
+                  style: const TextStyle(
+                      fontSize: 12, color: AppColors.textSecondary)),
+              const SizedBox(height: 12),
+              Slider(
+                value: selected.toDouble(),
+                min: 10,
+                max: 300,
+                divisions: 58,
+                label: '$selected %',
+                onChanged: (value) => setState(() => selected = value.round()),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () {
+                context.food.setFridgeItemSizePercent(item, selected);
+                Navigator.of(dialogContext).pop();
+              },
+              child: const Text('Appliquer'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
 }
