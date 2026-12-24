@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import '../../features/admin/screens/admin_dashboard_screen.dart';
 import '../../features/food/screens/food_home_screen.dart';
 import '../../features/food/screens/fridge_screen.dart';
+import '../../features/food/screens/suggestions_screen.dart';
+import '../../features/food/screens/meal_detail_screen.dart';
+import '../../features/food/screens/meal_log_screen.dart';
+import '../../features/food/models/meal.dart';
 import '../../features/admin/screens/admin_login_screen.dart';
 import '../../features/admin/screens/edit_user_admin_screen.dart';
 import '../../features/admin/screens/user_details_screen.dart';
@@ -69,6 +73,9 @@ class AppRoutes {
   // Food (EcoFood) routes
   static const String foodHome = '/food';
   static const String foodFridge = '/food/fridge';
+  static const String foodSuggestions = '/food/suggestions';
+  static const String foodMealDetail = '/food/meal-detail';
+  static const String foodMealLog = '/food/log';
 
   static Route<dynamic> onGenerateRoute(
     RouteSettings settings,
@@ -204,6 +211,19 @@ class AppRoutes {
 
       case foodFridge:
         return MaterialPageRoute(builder: (_) => const FridgeScreen());
+
+      case foodSuggestions:
+        return MaterialPageRoute(builder: (_) => const SuggestionsScreen());
+
+      case foodMealDetail:
+        final meal = settings.arguments as Meal?;
+        if (meal == null) {
+          return MaterialPageRoute(builder: (_) => const SuggestionsScreen());
+        }
+        return MaterialPageRoute(builder: (_) => MealDetailScreen(meal: meal));
+
+      case foodMealLog:
+        return MaterialPageRoute(builder: (_) => const MealLogScreen());
 
       default:
         return MaterialPageRoute(builder: (_) => const SplashScreen());

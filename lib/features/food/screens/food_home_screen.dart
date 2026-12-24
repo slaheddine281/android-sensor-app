@@ -11,6 +11,8 @@ import '../../user/screens/user_home_screen.dart';
 import '../../user/screens/user_profile_screen.dart';
 import '../data/food_catalog.dart';
 import 'fridge_screen.dart';
+import 'suggestions_screen.dart';
+import 'meal_log_screen.dart';
 
 class FoodHomeScreen extends StatelessWidget {
   const FoodHomeScreen({super.key});
@@ -234,6 +236,13 @@ class FoodHomeScreen extends StatelessWidget {
                       subtitle: 'repas',
                       valueColor: AppColors.secondary,
                       icon: Icons.auto_awesome_rounded,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const SuggestionsScreen(),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -245,6 +254,13 @@ class FoodHomeScreen extends StatelessWidget {
                 subtitle: 'repas enregistrés · ${food.totalXp} XP',
                 valueColor: AppColors.tertiary,
                 icon: Icons.receipt_long_rounded,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const MealLogScreen(),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 20),
               Text(
