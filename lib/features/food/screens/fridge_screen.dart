@@ -48,7 +48,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
         setState(() {
           _onlineResults = results;
           if (results.isEmpty) {
-            _onlineError = 'Aucun rÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©sultat en ligne pour ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â« $term ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â».';
+            _onlineError = 'Aucun résultat en ligne pour « $term ».';
           }
         });
       }
@@ -57,7 +57,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
         setState(() {
           _onlineResults = [];
           _onlineError =
-              'Recherche en ligne indisponible ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â le catalogue local reste utilisable.';
+              'Recherche en ligne indisponible — le catalogue local reste utilisable.';
         });
       }
     } finally {
@@ -186,7 +186,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
           IconButton(
             onPressed: _showAddCustomItemDialog,
             icon: const Icon(Icons.add_rounded),
-            tooltip: 'Ajouter un aliment personnalisÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©',
+            tooltip: 'Ajouter un aliment personnalisé',
           ),
         ],
       ),
@@ -228,7 +228,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${food.fridgeItems.length} aliments ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· ${food.suggestions.length} repas possibles',
+                      '${food.fridgeItems.length} aliments · ${food.suggestions.length} repas possibles',
                       style: TextStyle(fontSize: 13, color: textSecondary),
                     ),
                   ),
@@ -261,7 +261,7 @@ class _FridgeScreenState extends State<FridgeScreen> {
                 children: [
                   if (_onlineResults.isNotEmpty) ...[
                     Text(
-                      'RÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©sultats Open Food Facts',
+                      'Résultats Open Food Facts',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -306,9 +306,9 @@ class _FridgeScreenState extends State<FridgeScreen> {
                   const SizedBox(height: 8),
                   if (available.isEmpty)
                     const EmptyState(
-                      title: 'Aucun aliment ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â  ajouter',
+                      title: 'Aucun aliment à ajouter',
                       description:
-                          'Essayez une autre recherche ou ajoutez un aliment personnalisÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©.',
+                          'Essayez une autre recherche ou ajoutez un aliment personnalisé.',
                       icon: Icons.search_off_rounded,
                     )
                   else

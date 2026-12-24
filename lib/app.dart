@@ -47,6 +47,7 @@ class _StepQuestAppState extends State<StepQuestApp> {
       users: _userState,
       notifications: _notificationState,
     );
+    _foodState.startStepTracking();
   }
 
   @override

@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/step_counter_service.dart';
 import '../../../models/user_notification.dart';
 import '../../../state/auth_state.dart';
 import '../../../state/notification_state.dart';
@@ -14,6 +17,10 @@ class FoodState extends ChangeNotifier {
   final AuthState? _auth;
   final UserState? _users;
   final NotificationState? _notifications;
+  final StepCounterService _stepCounterService;
+  StreamSubscription<int>? _stepSubscription;
+  int? _stepBaseline;
+  String? _stepBaselineDate;
 
   List<FridgeItem> _fridgeItems = List<FridgeItem>.from(FoodCatalog.sampleFridge);
   final List<MealLogEntry> _loggedMeals = [];
@@ -27,10 +34,12 @@ class FoodState extends ChangeNotifier {
     AuthState? auth,
     UserState? users,
     NotificationState? notifications,
+    StepCounterService? stepCounterService,
   })  : _wallet = wallet,
         _auth = auth,
         _users = users,
-        _notifications = notifications;
+        _notifications = notifications,
+        _stepCounterService = stepCounterService ?? StepCounterService();
 
   List<FridgeItem> get fridgeItems => List.unmodifiable(_fridgeItems);
   List<FridgeItem> get availableItems => FoodCatalog.fridgeCatalog
@@ -100,6 +109,56 @@ class FoodState extends ChangeNotifier {
   void setStepSensorAvailable(bool available) {
     _stepSensorAvailable = available;
     notifyListeners();
+  }
+
+  Future<void> startStepTracking() async {
+    if (!await _stepCounterService.hasStepCounter()) {
+      setStepSensorAvailable(false);
+      return;
+    }
+    if (!await _stepCounterService.hasPermission()) {
+      final granted = await _stepCounterService.requestPermission();
+      if (!granted) {
+        setStepSensorAvailable(false);
+        return;
+      }
+    }
+
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_kStepBaselineDate) == today) {
+        _stepBaseline = prefs.getInt(_kStepBaseline);
+        _stepBaselineDate = today;
+      }
+    } catch (_) {}
+
+    setStepSensorAvailable(true);
+    await _stepSubscription?.cancel();
+    _stepSubscription = _stepCounterService.stepCount().listen(
+      (total) async {
+        _stepBaseline ??= total;
+        _stepBaselineDate ??= today;
+        if (_stepBaseline == total) {
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setInt(_kStepBaseline, total);
+            await prefs.setString(_kStepBaselineDate, today);
+          } catch (_) {}
+        }
+        onSteps((total - _stepBaseline!).clamp(0, 1000000));
+      },
+      onError: (_) => setStepSensorAvailable(false),
+    );
+  }
+
+  static const String _kStepBaseline = 'food_step_baseline';
+  static const String _kStepBaselineDate = 'food_step_baseline_date';
+
+  @override
+  void dispose() {
+    _stepSubscription?.cancel();
+    super.dispose();
   }
 
   FoodReward logMeal(Meal meal) {
