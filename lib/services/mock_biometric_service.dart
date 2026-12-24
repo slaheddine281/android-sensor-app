@@ -170,6 +170,47 @@ class MockBiometricService {
     }
   }
 
+  /// Exige un succès biométrique natif sans accepter le code de l'appareil.
+  Future<BiometricAuthResult> authenticateStrictBiometrics({
+    required String reason,
+  }) async {
+    if (!isNativePlatform || !_hardwareSupported) {
+      return BiometricAuthResult.unavailable;
+    }
+
+    try {
+      if (!await _localAuth.isDeviceSupported() ||
+          !await _localAuth.canCheckBiometrics) {
+        return BiometricAuthResult.notEnrolled;
+      }
+
+      final authenticated = await _localAuth.authenticate(
+        localizedReason: reason,
+        options: const AuthenticationOptions(
+          biometricOnly: true,
+          stickyAuth: false,
+          useErrorDialogs: true,
+        ),
+      );
+      return authenticated
+          ? BiometricAuthResult.success
+          : BiometricAuthResult.failed;
+    } on PlatformException catch (error) {
+      if (error.code == auth_error.lockedOut ||
+          error.code == auth_error.permanentlyLockedOut) {
+        return BiometricAuthResult.lockedOut;
+      }
+      if (error.code == auth_error.notEnrolled ||
+          error.code == auth_error.passcodeNotSet) {
+        return BiometricAuthResult.notEnrolled;
+      }
+      if (error.code == auth_error.notAvailable) {
+        return BiometricAuthResult.unavailable;
+      }
+      rethrow;
+    }
+  }
+
   /// Vérifie si l'appareil possède un capteur biométrique utilisable.
   Future<bool> canUseDeviceBiometrics() async {
     if (!isNativePlatform) return false;

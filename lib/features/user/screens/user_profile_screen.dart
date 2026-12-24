@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../services/login_location_service.dart';
+import '../../../services/tunisia_place_locator.dart';
 import '../../../state/app_state_provider.dart';
 import '../../../widgets/app_bottom_navigation.dart';
 import '../../../widgets/app_button.dart';
@@ -25,6 +27,119 @@ class UserProfileScreen extends StatefulWidget {
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
   final int _navIndex = 1;
+  final LoginLocationService _loginLocationService = LoginLocationService();
+  List<LoginLocation> _recentLogins = const [];
+  List<String?> _recentPlaceNames = const [];
+  bool _isLoadingLogins = true;
+  bool _isReportingLogin = false;
+  String? _loginHistoryError;
+  String? _placeLookupError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecentLogins();
+  }
+
+  Future<void> _loadRecentLogins() async {
+    try {
+      final logins = await _loginLocationService.getRecentLogins();
+      final placeNames = List<String?>.filled(logins.length, null);
+      String? placeLookupError;
+      if (logins.isNotEmpty) {
+        try {
+          final locator = await TunisiaPlaceLocator.load();
+          for (var index = 0; index < logins.length; index++) {
+            final login = logins[index];
+            placeNames[index] = locator.findNearestPlaceName(
+              login.latitude,
+              login.longitude,
+            );
+          }
+        } catch (error, stackTrace) {
+          debugPrint(
+            'Impossible de charger les noms de lieux hors ligne : '
+            '$error\n$stackTrace',
+          );
+          placeLookupError = 'Les noms de lieux hors ligne sont indisponibles.';
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _recentLogins = logins;
+        _recentPlaceNames = placeNames;
+        _isLoadingLogins = false;
+        _loginHistoryError = null;
+        _placeLookupError = placeLookupError;
+      });
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Impossible de charger l’activité de connexion : '
+        '$error\n$stackTrace',
+      );
+      if (!mounted) return;
+      setState(() {
+        _isLoadingLogins = false;
+        _loginHistoryError = 'Impossible de charger l’activité de connexion.';
+      });
+    }
+  }
+
+  Future<void> _reportUnrecognizedLogin(
+    LoginLocation login,
+    String email,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Signaler cette connexion ?'),
+        content: Text(
+          'Vous allez être déconnecté et un e-mail de réinitialisation sera '
+          'envoyé à $email.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Signaler'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || _isReportingLogin) return;
+    if (!mounted) return;
+
+    final authState = context.auth;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() => _isReportingLogin = true);
+    final resetSent = await authState.requestPasswordReset(email);
+    final resetError = authState.errorMessage;
+    await authState.signOut();
+
+    if (!mounted) return;
+    setState(() => _isReportingLogin = false);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          resetSent
+              ? 'Vous avez été déconnecté. Vérifiez votre e-mail pour réinitialiser votre mot de passe.'
+              : 'Vous avez été déconnecté, mais l’e-mail de réinitialisation n’a pas pu être envoyé${resetError == null ? '.' : ' : $resetError'}',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
+    debugPrint(
+      'Connexion signalée comme non reconnue le ${login.createdAt.toIso8601String()}.',
+    );
+  }
 
   void _onBottomNavTapped(int index) {
     if (index == _navIndex) return;
@@ -57,8 +172,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final user = context.auth.currentUser ??
-        (context.users.allUsers.isNotEmpty ? context.users.allUsers.first : null);
+    final user =
+        context.auth.currentUser ??
+        (context.users.allUsers.isNotEmpty
+            ? context.users.allUsers.first
+            : null);
 
     if (user == null) {
       return Scaffold(
@@ -86,10 +204,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFF0F2A47),
-                        Color(0xFF1E3A8A),
-                      ],
+                      colors: [Color(0xFF0F2A47), Color(0xFF1E3A8A)],
                     ),
                     borderRadius: BorderRadius.only(
                       bottomLeft: Radius.circular(32),
@@ -104,8 +219,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                                color: Colors.white, size: 20),
+                            icon: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                             onPressed: () {
                               Navigator.of(context).pushReplacement(
                                 MaterialPageRoute(
@@ -123,8 +241,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.edit_outlined,
-                                color: Colors.white, size: 20),
+                            icon: const Icon(
+                              Icons.edit_outlined,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                             onPressed: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute(
@@ -177,7 +298,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     user.email,
                     style: TextStyle(
                       fontSize: 14,
-                      color: isDark ? const Color(0xFF94A3B8) : AppColors.textSecondary,
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : AppColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -203,16 +326,24 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      icon: const Icon(Icons.admin_panel_settings_rounded,
-                          size: 18),
-                      label: const Text('Tableau de bord Administrateur',
-                          style: TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w700)),
+                      icon: const Icon(
+                        Icons.admin_panel_settings_rounded,
+                        size: 18,
+                      ),
+                      label: const Text(
+                        'Tableau de bord Administrateur',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ],
                   const SizedBox(height: 20),
@@ -241,7 +372,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       Expanded(
                         child: _buildMetricTile(
                           label: 'Poids',
-                          value: '${user.weightKg?.toStringAsFixed(0) ?? 65} kg',
+                          value:
+                              '${user.weightKg?.toStringAsFixed(0) ?? 65} kg',
                           subtext: 'Poids',
                           isDark: isDark,
                         ),
@@ -266,7 +398,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
                   AppCard(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 8),
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     child: Column(
                       children: [
                         _buildInfoRow(
@@ -300,17 +434,21 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         _buildInfoRow(
                           icon: Icons.shield_outlined,
                           label: 'Sécurité Biométrique',
-                          value: (user.biometricFaceEnabled &&
+                          value:
+                              (user.biometricFaceEnabled &&
                                   user.hasFaceRegistered)
                               ? 'Face ID activé'
                               : (user.hasFaceRegistered
-                                  ? 'Configuré (désactivé)'
-                                  : 'Non configuré'),
+                                    ? 'Configuré (désactivé)'
+                                    : 'Non configuré'),
                           isDark: isDark,
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 20),
+
+                  _buildLoginActivitySection(isDark, user.email),
                   const SizedBox(height: 20),
 
                   // Gestion biométrique Face ID
@@ -340,6 +478,131 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         onTap: _onBottomNavTapped,
         items: AppBottomNavigation.userNavItems,
       ),
+    );
+  }
+
+  Widget _buildLoginActivitySection(bool isDark, String email) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Activité récente',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: isDark ? Colors.white : AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_isLoadingLogins)
+          const Center(child: CircularProgressIndicator())
+        else if (_loginHistoryError != null)
+          AppCard(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _loginHistoryError!,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _loadRecentLogins,
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Réessayer',
+                ),
+              ],
+            ),
+          )
+        else if (_recentLogins.isEmpty)
+          AppCard(
+            child: Text(
+              'Aucune connexion avec localisation enregistrée.',
+              style: TextStyle(
+                color: isDark
+                    ? const Color(0xFF94A3B8)
+                    : AppColors.textSecondary,
+              ),
+            ),
+          )
+        else
+          for (final (index, login) in _recentLogins.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: AppCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            AppDateFormatter.formatWithTime(
+                              login.createdAt.toLocal(),
+                            ),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.white
+                                  : AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      index < _recentPlaceNames.length &&
+                              _recentPlaceNames[index] != null
+                          ? 'Lieu le plus proche : '
+                                '${_recentPlaceNames[index]}'
+                          : 'Position approximative : '
+                                '${login.latitude.toStringAsFixed(3)}, '
+                                '${login.longitude.toStringAsFixed(3)}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: _isReportingLogin
+                            ? null
+                            : () => _reportUnrecognizedLogin(login, email),
+                        icon: const Icon(Icons.flag_outlined, size: 18),
+                        label: const Text('Ce n’était pas moi'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        if (_recentLogins.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              _placeLookupError ??
+                  'Noms de lieux hors ligne : GeoNames (geonames.org), '
+                      'licence CC BY 4.0.',
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark
+                    ? const Color(0xFF94A3B8)
+                    : AppColors.textSecondary,
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -393,7 +656,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: isDark ? const Color(0xFF94A3B8) : AppColors.textSecondary),
+          Icon(
+            icon,
+            size: 20,
+            color: isDark ? const Color(0xFF94A3B8) : AppColors.textSecondary,
+          ),
           const SizedBox(width: 14),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

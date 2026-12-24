@@ -14,6 +14,7 @@ class SupabaseConstants {
   /// Table names
   static const String profilesTable = 'profiles';
   static const String notificationsTable = 'notifications';
+  static const String loginLocationsTable = 'login_locations';
 
   /// Checks if Supabase has been initialized in the current runtime environment
   static bool get isInitialized {

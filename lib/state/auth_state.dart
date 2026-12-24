@@ -1,14 +1,28 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/app_user.dart';
 import '../models/user_notification.dart';
 import '../core/constants/supabase_constants.dart';
 import '../services/google_auth_service.dart';
+import '../services/login_location_service.dart';
 import '../services/mock_biometric_service.dart';
 import 'user_state.dart';
 import 'notification_state.dart';
 
 class AuthState extends ChangeNotifier {
+  AuthState({
+    LoginLocationService? loginLocationService,
+    MockBiometricService? biometricService,
+  })  : _loginLocationService =
+            loginLocationService ?? LoginLocationService(),
+        _biometricService = biometricService ?? MockBiometricService();
+
+  final LoginLocationService _loginLocationService;
+  final MockBiometricService _biometricService;
   AppUser? _currentUser;
   bool _rememberMe = true;
   bool _isLoading = false;
@@ -24,6 +38,112 @@ class AuthState extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   SupabaseClient? get _supabase => SupabaseConstants.client;
+
+  Future<bool> _verifyLoginLocation({
+    required String userId,
+    required NotificationState notificationState,
+  }) async {
+    final client = _supabase;
+    if (client == null || client.auth.currentUser?.id != userId) return true;
+
+    LoginLocationResult result;
+    try {
+      result = await _loginLocationService.recordCurrentLogin();
+    } on PostgrestException catch (error, stackTrace) {
+      _reportLocationFailure(userId, notificationState, error, stackTrace);
+      return true;
+    } on AuthException catch (error, stackTrace) {
+      _reportLocationFailure(userId, notificationState, error, stackTrace);
+      return true;
+    } on ClientException catch (error, stackTrace) {
+      _reportLocationFailure(userId, notificationState, error, stackTrace);
+      return true;
+    } on TimeoutException catch (error, stackTrace) {
+      _reportLocationFailure(userId, notificationState, error, stackTrace);
+      return true;
+    }
+
+    if (result.errorMessage != null) {
+      _reportLocationFailure(
+        userId,
+        notificationState,
+        result.errorMessage!,
+        StackTrace.current,
+      );
+    }
+    if (result.status != LoginLocationStatus.recorded ||
+        !result.requiresBiometric) {
+      return true;
+    }
+
+    if (!_biometricService.isNativePlatform) {
+      return _rejectSuspiciousLogin(client, userId, notificationState);
+    }
+
+    BiometricAuthResult biometricResult;
+    try {
+      biometricResult = await _biometricService.authenticateStrictBiometrics(
+        reason:
+            'Connexion inhabituelle détectée. Vérifiez votre identité pour continuer.',
+      );
+    } on PlatformException catch (error, stackTrace) {
+      debugPrint('Échec du contrôle biométrique : $error\n$stackTrace');
+      biometricResult = BiometricAuthResult.failed;
+    }
+
+    if (biometricResult == BiometricAuthResult.success) return true;
+    return _rejectSuspiciousLogin(client, userId, notificationState);
+  }
+
+  void _reportLocationFailure(
+    String userId,
+    NotificationState notificationState,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    debugPrint('Échec du suivi de connexion GPS : $error\n$stackTrace');
+    notificationState.addNotification(
+      title: 'Suivi de connexion indisponible',
+      message:
+          'La connexion a été autorisée, mais sa position n’a pas pu être enregistrée.',
+      type: NotificationType.securityAlert,
+      relatedUserId: userId,
+    );
+  }
+
+  Future<bool> _rejectSuspiciousLogin(
+    SupabaseClient client,
+    String userId,
+    NotificationState notificationState,
+  ) async {
+    try {
+      await client.auth.signOut();
+    } on AuthException catch (error, stackTrace) {
+      debugPrint('Échec de la déconnexion après anomalie GPS : '
+          '$error\n$stackTrace');
+    } on PlatformException catch (error, stackTrace) {
+      debugPrint('Échec de la déconnexion après anomalie GPS : '
+          '$error\n$stackTrace');
+    } on ClientException catch (error, stackTrace) {
+      debugPrint('La session locale est fermée, mais le serveur Supabase '
+          'n’a pas pu être contacté : $error\n$stackTrace');
+    } on TimeoutException catch (error, stackTrace) {
+      debugPrint('La session locale est fermée, mais la déconnexion distante '
+          'a expiré : $error\n$stackTrace');
+    }
+
+    _currentUser = null;
+    _errorMessage =
+        'Connexion refusée : la vérification biométrique a échoué.';
+    notificationState.addNotification(
+      title: 'Connexion inhabituelle bloquée',
+      message:
+          'La vérification biométrique a échoué et la session a été fermée.',
+      type: NotificationType.securityAlert,
+      relatedUserId: userId,
+    );
+    return false;
+  }
 
   void setPasswordRecovery(bool value) {
     _isPasswordRecovery = value;
@@ -158,6 +278,16 @@ class AuthState extends ChangeNotifier {
           return false;
         }
 
+        final locationVerified = await _verifyLoginLocation(
+          userId: response.user!.id,
+          notificationState: notificationState,
+        );
+        if (!locationVerified) {
+          _isLoading = false;
+          notifyListeners();
+          return false;
+        }
+
         await sb
             .from(SupabaseConstants.profilesTable)
             .update({'last_login_at': DateTime.now().toIso8601String()})
@@ -286,15 +416,27 @@ class AuthState extends ChangeNotifier {
         user = userState.findByEmail(email) ?? await fetchProfileByEmail(email);
       }
 
-      if (user != null) {
-        if (user.isSuspended) {
-          _errorMessage =
-              'Ce compte a été suspendu par un administrateur. Connexion impossible.';
+      if (user?.isSuspended == true) {
+        _errorMessage =
+            'Ce compte a été suspendu par un administrateur. Connexion impossible.';
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+
+      if (authUser != null) {
+        final locationVerified = await _verifyLoginLocation(
+          userId: authUser.id,
+          notificationState: notificationState,
+        );
+        if (!locationVerified) {
           _isLoading = false;
           notifyListeners();
           return false;
         }
+      }
 
+      if (user != null) {
         // Utilisateur existant : mise à jour de lastLoginAt et photo si absente
         final updated = user.copyWith(
           lastLoginAt: DateTime.now(),
@@ -427,6 +569,16 @@ class AuthState extends ChangeNotifier {
         if (profile.isSuspended) {
           await sb.auth.signOut();
           _errorMessage = "Ce compte administrateur est suspendu.";
+          _isLoading = false;
+          notifyListeners();
+          return false;
+        }
+
+        final locationVerified = await _verifyLoginLocation(
+          userId: response.user!.id,
+          notificationState: notificationState,
+        );
+        if (!locationVerified) {
           _isLoading = false;
           notifyListeners();
           return false;
@@ -617,6 +769,18 @@ class AuthState extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return false;
+    }
+
+    if (sb?.auth.currentUser?.id == user.id) {
+      final locationVerified = await _verifyLoginLocation(
+        userId: user.id,
+        notificationState: notificationState,
+      );
+      if (!locationVerified) {
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
     }
 
     final updated = user.copyWith(lastLoginAt: DateTime.now());
